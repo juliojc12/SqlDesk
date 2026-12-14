@@ -18,7 +18,9 @@
   --danger: #ff7383;
   --warn-bg: #fbe6cc;
   --warn-fg: #5a3200;
-  --stripe: rgb(165 176 255 / 0.045);
+  --stripe: rgb(165 176 255 / 0.12);
+  --grid-line: rgb(165 176 255 / 0.24);
+  --grid-bg: rgb(6 8 20 / 0.62);
   --accent: #6c7bff;
   color-scheme: dark;
 }

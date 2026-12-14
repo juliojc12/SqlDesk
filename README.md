@@ -1,10 +1,10 @@
-<p align="center"><img src="docs/icon.png" alt="Ícone do SqlLite Studio" width="112"></p>
+<p align="center"><img src="docs/icon.png" alt="Ícone do LigIA Studio" width="112"></p>
 
-# SqlLite Studio
+# LigIA Studio
 
 Cliente desktop leve para consultar bancos **SQL Server, MySQL e MariaDB**, só para Windows. Visual próprio em vidro e luz (a cor da conexão ativa ilumina o ambiente), execução no estilo do DBeaver e travas contra comandos destrutivos.
 
-![SqlLite Studio](docs/screenshot.png)
+![LigIA Studio](docs/screenshot.png)
 
 ![Mapa do banco](docs/mapa.png)
 

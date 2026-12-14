@@ -1,4 +1,4 @@
-# SqlLite Studio — decisões de projeto
+# LigIA Studio — decisões de projeto
 
 Cliente desktop leve para consultar bancos SQL Server, MySQL e MariaDB (Windows). Host .NET 8 + WPF com WebView2 carregando um frontend React (Vite, Monaco, Tailwind).
 
@@ -23,6 +23,7 @@ Cliente desktop leve para consultar bancos SQL Server, MySQL e MariaDB (Windows)
 - **`connections.json` corrompido:** o app mostra o erro e não sobrescreve o arquivo.
 - **Conectar/desconectar e "nova query":** cada aba tem a sua sessão; duplo clique numa conexão abre uma nova query, e a conexão só é aberta para a aba ativa (sem senha salva, a senha é pedida na hora e não é gravada).
 - **Aparência (fase 3):** `model-app.png` é a referência visual. O título exibido é "SqlLite Studio" (como no mockup); `SqlDesk` segue como nome interno dos projetos. Só tema escuro, por tokens CSS (`index.css`): o tema claro e o acompanhamento do sistema foram removidos na fase 9, por decisão do usuário.
+- **Aparência e nome (2026-12-14):** o app passou a se chamar "LigIA Studio" e ganhou visual próprio (painéis de vidro, fundo vivo na cor da conexão, dock e mapa do banco), por decisão do usuário. Substitui a referência ao `model-app.png` e o título anterior; `SqlDesk` segue como nome interno.
 - **Janela sem moldura:** a barra de título é desenhada pelo frontend (`app-region: drag`); ao maximizar, a janela respeita a área de trabalho do monitor (não cobre a barra de tarefas).
 - **Sessões por aba:** uma `SqlConnection` por aba, aberta ao exibir a aba ativa (as demais conectam quando ativadas). Na restauração das abas só se reconecta sozinho quando a senha está salva; sem senha salva o app pergunta (a senha digitada fica só em memória, até fechar o app).
 - **Monaco offline:** o editor é empacotado no próprio build (sem CDN), versão fixada em 0.52.2.

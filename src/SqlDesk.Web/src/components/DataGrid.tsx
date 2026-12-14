@@ -209,12 +209,12 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
         aria-label={set.title}
         aria-rowcount={total}
         aria-colcount={columns.length}
-        className="thin-scroll relative min-h-0 flex-1 select-none overflow-auto outline-none"
+        className="thin-scroll relative min-h-0 flex-1 select-none overflow-auto bg-[var(--grid-bg)] outline-none"
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         onKeyDown={onKeyDown}
       >
         <div style={{ width: totalW, height: HEADER_H + total * ROW_H }} className="relative">
-          <div role="row" style={{ height: HEADER_H, width: totalW }} className="sticky top-0 z-10 flex border-b border-line bg-surface text-[13px] font-semibold">
+          <div role="row" style={{ height: HEADER_H, width: totalW }} className="sticky top-0 z-10 flex border-b border-[var(--grid-line)] bg-[#1d2147] text-[13px] font-semibold">
             <div style={{ width: ROWNUM_W }} className="shrink-0 border-r border-line" />
             {colOrder.map((c, p) => {
               const key = sort.findIndex((k) => k.col === c)
@@ -278,7 +278,7 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
                 role="row"
                 aria-rowindex={r + 1}
                 style={{ position: 'absolute', top: HEADER_H + r * ROW_H, height: ROW_H, width: totalW, backgroundColor: r % 2 === 1 ? 'var(--stripe)' : undefined, ['--i' as string]: r }}
-                className="flex border-b border-line/60 text-[13px] hover:!bg-hover"
+                className="flex border-b border-[var(--grid-line)] text-[13px] hover:!bg-hover"
               >
                 <div
                   style={{ width: ROWNUM_W }}
@@ -297,7 +297,7 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
                       role="gridcell"
                       style={{ width: widths[c], backgroundColor: selected ? selBg : undefined }}
                       title={typeof text === 'string' && text.length > 40 ? text.slice(0, 500) : undefined}
-                      className={`shrink-0 truncate border-r border-line/60 px-2 leading-[30px] ${kind === 'number' ? 'text-right tabular-nums' : ''}`}
+                      className={`shrink-0 truncate border-r border-[var(--grid-line)] px-2 leading-[30px] ${kind === 'number' ? 'text-right tabular-nums' : ''}`}
                       onMouseDown={(e) => onCellDown(e, r, p)}
                       onMouseEnter={() => {
                         if (dragging.current) setSel((cur) => dragTo(cur, { r, c: p }))

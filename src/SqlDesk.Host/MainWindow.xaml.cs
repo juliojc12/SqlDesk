@@ -77,7 +77,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Não foi possível iniciar o WebView2:\n\n" + ex.Message, "SqlLite Studio", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, "Não foi possível iniciar o WebView2:\n\n" + ex.Message, "LigIA Studio", MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
         }
     }

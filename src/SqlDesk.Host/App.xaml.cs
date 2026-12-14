@@ -77,7 +77,7 @@ public partial class App : Application
         {
             errorLog.Write("Erro não tratado na interface (WPF)", args.Exception);
             MessageBox.Show($"Ocorreu um erro inesperado: {args.Exception.Message}\n\nO aplicativo continua aberto. Detalhes em:\n{errorLog.FilePath}",
-                "SqlLite Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "LigIA Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
