@@ -158,8 +158,16 @@ export interface AiSettings { provider: AiProviderId; model: string; baseUrl?: s
 /** `readOnly` é decidido pela trava do backend. Falso: o SQL deve entrar no editor comentado. */
 export interface AiGenerateResponse { sql: string; notes?: string | null; readOnly: boolean; reason?: string | null }
 
+/** Edição de uma célula: a linha vai como a grade a mostra; o backend refaz toda a conferência. */
+export interface CellEditRequest { tabId: string; sourceText: string; column: number; row: (string | null)[]; newValue: string | null }
+export interface CellEditPlan { table: string; column: string; oldValue: string | null; newValue: string | null; preview: string; inTransaction: boolean }
+/** `pending`: a aba tem transação aberta e falta o Commit. */
+export interface CellEditResponse { value: Cell; pending: boolean }
+
 // Mapa tipo -> { request, response }
 export interface Requests {
+  'cell.prepare': { request: CellEditRequest; response: CellEditPlan }
+  'cell.apply': { request: CellEditRequest; response: CellEditResponse }
   ping: { request: { message: string }; response: { message: string; serverTime: string } }
   'connections.list': { request: Record<string, never>; response: { connections: ConnectionInfo[] } }
   'connections.save': { request: SaveConnectionRequest; response: ConnectionInfo }

@@ -17,6 +17,7 @@ interface Props {
   onExport: (format: 'csv' | 'xlsx', set: ResultSet, view: GridView) => void
   exportBusy: boolean
   onStop: () => void
+  onEditCell: (set: ResultSet, row: number, column: number, value: string | null) => void
 }
 
 function loadCopyWithHeader(): boolean {
@@ -53,7 +54,7 @@ function Messages({ results, onJumpToLine }: Pick<Props, 'results' | 'onJumpToLi
   )
 }
 
-export function ResultsPanel({ results, color, onActivate, onJumpToLine, onLoadAll, canLoadAll, onExport, exportBusy, onStop }: Props) {
+export function ResultsPanel({ results, color, onActivate, onJumpToLine, onLoadAll, canLoadAll, onExport, exportBusy, onStop, onEditCell }: Props) {
   const [copyWithHeader, setCopyWithHeader] = useState(loadCopyWithHeader)
   // A grade informa a visão (colunas e ordenação) por um ref: mudar de coluna ou ordenar não deve renderizar o painel inteiro.
   const view = useRef<GridView | null>(null)
@@ -136,6 +137,7 @@ export function ResultsPanel({ results, color, onActivate, onJumpToLine, onLoadA
             }}
             canLoadAll={canLoadAll}
             onViewChange={onViewChange}
+            onEditCell={active.done && !results.running ? (row, column, value) => onEditCell(active, row, column, value) : undefined}
             onLoadAll={() => onLoadAll(active)}
           />
         )}

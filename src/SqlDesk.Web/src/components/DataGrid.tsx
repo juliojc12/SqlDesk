@@ -22,6 +22,8 @@ interface Props {
   onCopyWithHeaderChange: (v: boolean) => void
   onLoadAll: () => void
   canLoadAll: boolean
+  /** Pede para gravar um valor novo (null = NULL) na linha `row` de `rows` e na coluna `column` do resultado. */
+  onEditCell?: (row: number, column: number, value: string | null) => void
   /** Informa a ordem de colunas e a ordenação atuais (a exportação os respeita). */
   onViewChange?: (view: GridView) => void
 }
@@ -57,11 +59,44 @@ function Value({ value, kind }: { value: Cell; kind: ColumnInfo['kind'] }) {
   return <>{String(value)}</>
 }
 
+/** Campo de edição sobre a célula. Enter confirma; Esc ou clicar fora desiste (`undefined`). */
+function CellEditor({ initial, label, onDone }: { initial: string; label: string; onDone: (value: string | null | undefined) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const done = useRef(false)
+  useEffect(() => {
+    ref.current?.select()
+  }, [])
+  const finish = (value: string | null | undefined) => {
+    if (done.current) return
+    done.current = true
+    onDone(value)
+  }
+  return (
+    <span className="flex h-full items-center gap-1" onMouseDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      <input
+        ref={ref}
+        defaultValue={initial}
+        aria-label={`Novo valor de ${label}`}
+        className="h-6 min-w-0 flex-1 rounded border border-[var(--accent)] bg-surface px-1 text-fg"
+        onBlur={() => finish(undefined)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter' && !e.ctrlKey) finish(e.currentTarget.value)
+          if (e.key === 'Escape') finish(undefined)
+        }}
+      />
+      <button type="button" title="Gravar NULL" className="h-6 shrink-0 rounded border border-line px-1 text-[10px] text-muted hover:text-fg" onMouseDown={(e) => e.preventDefault()} onClick={() => finish(null)}>
+        NULL
+      </button>
+    </span>
+  )
+}
+
 /**
  * Grade virtualizada: só as linhas visíveis existem no DOM. Ordenação, redimensionamento, reordenação de colunas
  * e seleção/cópia vivem aqui, no cliente, sem reexecutar a query.
  */
-export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, onLoadAll, canLoadAll, onViewChange }: Props) {
+export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, onLoadAll, canLoadAll, onViewChange, onEditCell }: Props) {
   const { columns, rows } = set
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -70,6 +105,8 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
   const [colOrder, setColOrder] = useState<number[]>(() => columns.map((_, i) => i))
   const [widths, setWidths] = useState<number[]>(() => columns.map((c, i) => initialWidth(c, rows, i)))
   const [sel, setSel] = useState<Selection>(emptySelection)
+  /** Célula em edição: linha visível `r` e posição `p` da coluna. */
+  const [editing, setEditing] = useState<{ r: number; p: number } | null>(null)
   const autosized = useRef(rows.length > 0)
   // Cascata de entrada só na primeira exibição: a virtualização remonta linhas a cada rolagem.
   const [entering, setEntering] = useState(true)
@@ -140,9 +177,27 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
     scroller.current?.focus()
   }
 
+  function startEdit(r: number, p: number) {
+    if (onEditCell) setEditing({ r, p })
+  }
+
+  function finishEdit(value: string | null | undefined) {
+    const cell = editing
+    setEditing(null)
+    scroller.current?.focus()
+    if (!cell || value === undefined) return
+    const c = colOrder[cell.p]
+    const current = rows[order[cell.r]][c]
+    if (value === (current === null ? null : String(current))) return
+    onEditCell?.(order[cell.r], c, value)
+  }
+
   function onKeyDown(e: React.KeyboardEvent) {
     const key = e.key.toLowerCase()
-    if (e.ctrlKey && key === 'c') {
+    if (key === 'f2' && sel.focus) {
+      e.preventDefault()
+      startEdit(sel.focus.r, sel.focus.c)
+    } else if (e.ctrlKey && key === 'c') {
       e.preventDefault()
       copy(e.shiftKey ? true : copyWithHeader)
     } else if (e.ctrlKey && key === 'a') {
@@ -302,8 +357,13 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
                       onMouseEnter={() => {
                         if (dragging.current) setSel((cur) => dragTo(cur, { r, c: p }))
                       }}
+                      onDoubleClick={() => startEdit(r, p)}
                     >
-                      <Value value={text} kind={kind} />
+                      {editing?.r === r && editing.p === p ? (
+                        <CellEditor initial={text === null ? '' : String(text)} label={columns[c].name} onDone={finishEdit} />
+                      ) : (
+                        <Value value={text} kind={kind} />
+                      )}
                     </div>
                   )
                 })}

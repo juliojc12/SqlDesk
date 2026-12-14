@@ -42,6 +42,7 @@ public partial class App : Application
         sc.AddSingleton<AiRegistry>();
         sc.AddSingleton<WindowController>();
         sc.AddSingleton<EventHub>();
+        sc.AddSingleton<CellEditService>();
 
         // Handlers da ponte
         foreach (var handler in new[]
@@ -55,6 +56,7 @@ public partial class App : Application
             typeof(ExecuteHandler), typeof(CancelHandler), typeof(GuardResolveHandler),
             typeof(BeginTranHandler), typeof(CommitTranHandler), typeof(RollbackTranHandler), typeof(ForceCloseHandler),
             typeof(MetadataRefreshHandler), typeof(MetadataGetHandler),
+            typeof(CellPrepareHandler), typeof(CellApplyHandler),
             typeof(ExportPickPathHandler), typeof(ExportLoadedHandler), typeof(ExportRerunHandler), typeof(ExportCancelHandler),
             typeof(OpenExportedFileHandler), typeof(ShowExportedFileHandler),
             typeof(AiSettingsGetHandler), typeof(AiSettingsSaveHandler), typeof(AiGenerateHandler), typeof(AiTestHandler), typeof(AiCancelHandler),

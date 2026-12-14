@@ -114,3 +114,9 @@ Cliente desktop leve para consultar bancos SQL Server, MySQL e MariaDB (Windows)
 - **Registro de erros:** nenhuma mensagem de erro de IA inclui a chave, o pedido ou o corpo da resposta do provedor.
 - **Fora do escopo (v1):** chat com histórico, nova tentativa automática, chaves estrangeiras no contexto e endpoints compatíveis com OpenAI (Ollama, Azure).
 
+
+## Edição de célula no resultado
+
+- A origem de cada coluna é perguntada ao banco sem executar a consulta (`sp_describe_first_result_set` no SQL Server, `SchemaOnly` no MySQL/MariaDB) e a chave primária vem do catálogo; o frontend só envia a consulta, a linha e o valor.
+- Recusa conservadora (`EditableQuery`): `WITH`, subconsulta no lugar de tabela ou na lista de colunas, `UNION`, `APPLY`, vírgula no `FROM`, a mesma tabela duas vezes, view ou sinônimo. Todas as tabelas citadas precisam ser tabelas de verdade.
+- Tipos editáveis: inteiros, decimais, `bit`, datas, textos e `uniqueidentifier`. `float`, `real`, `time`, binários, `xml` e semelhantes ficam só leitura, porque a comparação do valor antigo não é confiável. Decimais usam ponto.

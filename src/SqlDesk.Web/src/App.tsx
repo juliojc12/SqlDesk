@@ -20,7 +20,7 @@ import { buildLoadedPayload, resultOrdinal, suggestedFileName, type GridView } f
 import { NEUTRAL_COLOR } from './colors'
 import { registerCompletion } from './completion'
 import type {
-  AppCloseRequestedEvent, ConnectionInfo, ExportProgressEvent, DocRange, GuardExpiredEvent, GuardInfo, MetadataUpdatedEvent, TabConnectionLostEvent,
+  AppCloseRequestedEvent, CellEditPlan, CellEditRequest, ConnectionInfo, ExportProgressEvent, DocRange, GuardExpiredEvent, GuardInfo, MetadataUpdatedEvent, TabConnectionLostEvent,
   TabTransactionEvent,
 } from './contracts'
 import { findRequest, resultText } from './aiRequest'
@@ -111,6 +111,7 @@ export default function App() {
   const [aiBusyTab, setAiBusyTab] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
+  const [cellEdit, setCellEdit] = useState<{ request: CellEditRequest; plan: CellEditPlan; setKey: string; row: number } | null>(null)
   const [confirmDisconnect, setConfirmDisconnect] = useState<{ message: string; run: () => Promise<void> } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [sidebarWidth, setSidebarWidth] = useState(() => loadNumber('sidebarWidth', 260))
@@ -535,6 +536,46 @@ ${r.sql}`,
     if (set && doc?.substr(set.source.start, set.source.length) === set.sourceText) highlightRange(activeTab.id, set.source, { reveal: true })
   }
 
+  // ---------- Edição de célula ----------
+  /** Primeiro o backend diz se dá e qual UPDATE faria; só depois da confirmação ele grava. */
+  async function prepareCellEdit(set: ResultSet, row: number, column: number, value: string | null) {
+    const tab = latest.current.activeTab
+    if (!tab) return
+    if (tab.status !== 'connected') {
+      setNotice('Conecte a aba antes de editar.')
+      return
+    }
+    const request: CellEditRequest = {
+      tabId: tab.id, sourceText: set.sourceText, column, newValue: value,
+      row: set.rows[row].map((v) => (v === null ? null : String(v))),
+    }
+    try {
+      setCellEdit({ request, plan: await invoke('cell.prepare', request), setKey: set.key, row })
+    } catch (e) {
+      setError(msg(e))
+    }
+  }
+
+  async function applyCellEdit() {
+    const edit = cellEdit
+    if (!edit) return
+    setCellEdit(null)
+    try {
+      const r = await invoke('cell.apply', edit.request)
+      updateResults(edit.request.tabId, (s) => ({
+        ...s,
+        sets: s.sets.map((x) => {
+          if (x.key !== edit.setKey) return x
+          x.rows[edit.row][edit.request.column] = r.value // as linhas são mutadas no lugar, como na chegada dos dados
+          return { ...x }
+        }),
+      }))
+      setNotice(r.pending ? 'Valor alterado dentro da transação aberta: falta o Commit na barra de status.' : 'Valor gravado.')
+    } catch (e) {
+      setError(msg(e))
+    }
+  }
+
   // ---------- Exportação ----------
   /** O destino é escolhido no "Salvar como" nativo (aberto pelo host); depois a exportação roda em segundo plano, com progresso. */
   async function runExport(format: 'csv' | 'xlsx', set: ResultSet, view: GridView, mode: 'loaded' | 'rerun') {
@@ -704,7 +745,7 @@ ${r.sql}`,
   }
 
   // ---------- Atalhos globais (fase de captura: antes do Monaco) ----------
-  const modalOpen = !!(danger || guardDlg || closingTran || appClose || confirmDisconnect || mapOpen)
+  const modalOpen = !!(danger || guardDlg || closingTran || appClose || confirmDisconnect || mapOpen || cellEdit)
   const aiModeRef = useRef(aiMode)
   aiModeRef.current = aiMode
   const aiBusyRef = useRef(false)
@@ -947,6 +988,7 @@ ${r.sql}`,
                     onExport={requestExport}
                     exportBusy={exportJob?.status === 'running'}
                     onStop={stop}
+                    onEditCell={(set, row, column, value) => void prepareCellEdit(set, row, column, value)}
                   />
                 </div>
               </div>
@@ -970,6 +1012,16 @@ ${r.sql}`,
         onRollback={() => activeTab && void tranAction('rollback', activeTab)}
       />
 
+      {cellEdit && (
+        <ConfirmDialog title="Gravar no banco" confirmLabel={cellEdit.plan.inTransaction ? 'Alterar na transação' : 'Gravar'} danger onConfirm={() => void applyCellEdit()} onCancel={() => setCellEdit(null)}>
+          <p>
+            <strong className="text-fg">{cellEdit.plan.table}.{cellEdit.plan.column}</strong> de 1 linha:{' '}
+            <span className="font-mono">{cellEdit.plan.oldValue ?? 'NULL'}</span> passa a <span className="font-mono text-fg">{cellEdit.plan.newValue ?? 'NULL'}</span>
+          </p>
+          <pre className="thin-scroll my-3 max-h-48 select-text overflow-auto rounded-lg border border-line bg-input p-3 font-mono text-[12px] text-fg">{cellEdit.plan.preview}</pre>
+          <p>{cellEdit.plan.inTransaction ? 'A aba tem uma transação aberta: a alteração só vale depois do Commit.' : 'A alteração é confirmada na hora, sem desfazer.'}</p>
+        </ConfirmDialog>
+      )}
       {mapOpen && (
         <SchemaMap
           connectionName={mapConn?.name ?? null}
