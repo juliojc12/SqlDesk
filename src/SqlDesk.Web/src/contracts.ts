@@ -164,8 +164,13 @@ export interface CellEditPlan { table: string; column: string; oldValue: string 
 /** `pending`: a aba tem transação aberta e falta o Commit. */
 export interface CellEditResponse { value: Cell; pending: boolean }
 
+/** Passo do plano estimado; `cost` é a fatia do custo que é dele, de 0 a 100. */
+export interface PlanNode { operation: string; target?: string | null; cost: number; rows?: number | null; warning?: string | null; children: PlanNode[] }
+export interface PlanResponse { sql: string; root: PlanNode }
+
 // Mapa tipo -> { request, response }
 export interface Requests {
+  'plan.explain': { request: { tabId: string; text: string; cursor: number; selectionStart: number; selectionEnd: number }; response: PlanResponse }
   'cell.prepare': { request: CellEditRequest; response: CellEditPlan }
   'cell.apply': { request: CellEditRequest; response: CellEditResponse }
   ping: { request: { message: string }; response: { message: string; serverTime: string } }

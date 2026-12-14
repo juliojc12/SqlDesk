@@ -44,6 +44,17 @@ describe('buildMap', () => {
     expect(names).toEqual(['Pedidos>Clientes', 'vw_Vendas>Clientes'])
   })
 
+  it('usa as chaves estrangeiras do banco quando elas existem, sem adivinhar pelo nome', () => {
+    const index = buildIndex({
+      ...dto,
+      foreignKeys: [{ schema: 'dbo', table: 'Pedidos', column: 'Total', refSchema: 'dbo', refTable: 'Clientes', refColumn: 'Id' }],
+    })
+    const map = buildMap(index, '')
+    expect(map.guessed).toBe(false)
+    expect(map.links.map((l) => `${map.nodes[l.from].object.name}>${map.nodes[l.to].object.name}`)).toEqual(['Pedidos>Clientes'])
+    expect(buildMap(buildIndex(dto), '').guessed).toBe(true)
+  })
+
   it('filtra por nome do objeto ou da coluna e informa o total', () => {
     expect(buildMap(buildIndex(dto), 'pedi').nodes.map((n) => n.object.name)).toEqual(['Pedidos'])
     expect(buildMap(buildIndex(dto), 'nome').nodes.map((n) => n.object.name)).toEqual(['Clientes'])

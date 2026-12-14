@@ -13,6 +13,7 @@ import { TabBar } from './components/TabBar'
 import { TitleBar } from './components/TitleBar'
 import { LivingBackground, type Mood } from './components/LivingBackground'
 import { SchemaMap } from './components/SchemaMap'
+import { PlanView } from './components/PlanView'
 import { Toolbar } from './components/Toolbar'
 import { generateAlias } from './alias'
 import { describeRejection, errorDisplayMs } from './rejections'
@@ -20,7 +21,7 @@ import { buildLoadedPayload, resultOrdinal, suggestedFileName, type GridView } f
 import { NEUTRAL_COLOR } from './colors'
 import { registerCompletion } from './completion'
 import type {
-  AppCloseRequestedEvent, CellEditPlan, CellEditRequest, ConnectionInfo, ExportProgressEvent, DocRange, GuardExpiredEvent, GuardInfo, MetadataUpdatedEvent, TabConnectionLostEvent,
+  AppCloseRequestedEvent, CellEditPlan, CellEditRequest, PlanResponse, ConnectionInfo, ExportProgressEvent, DocRange, GuardExpiredEvent, GuardInfo, MetadataUpdatedEvent, TabConnectionLostEvent,
   TabTransactionEvent,
 } from './contracts'
 import { findRequest, resultText } from './aiRequest'
@@ -111,6 +112,7 @@ export default function App() {
   const [aiBusyTab, setAiBusyTab] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
+  const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [cellEdit, setCellEdit] = useState<{ request: CellEditRequest; plan: CellEditPlan; setKey: string; row: number } | null>(null)
   const [confirmDisconnect, setConfirmDisconnect] = useState<{ message: string; run: () => Promise<void> } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -536,6 +538,22 @@ ${r.sql}`,
     if (set && doc?.substr(set.source.start, set.source.length) === set.sourceText) highlightRange(activeTab.id, set.source, { reveal: true })
   }
 
+  async function explain() {
+    const l = latest.current
+    const tab = l.activeTab
+    if (!tab || l.modalOpen) return
+    if (tab.status !== 'connected') {
+      setNotice('Conecte a aba antes de ver o plano.')
+      return
+    }
+    const snap = snapshotOf(tab.id) ?? { text: tab.text, cursor: 0, selectionStart: 0, selectionEnd: 0 }
+    try {
+      setPlan(await invoke('plan.explain', { tabId: tab.id, ...snap }))
+    } catch (e) {
+      setError(msg(e))
+    }
+  }
+
   // ---------- Edição de célula ----------
   /** Primeiro o backend diz se dá e qual UPDATE faria; só depois da confirmação ele grava. */
   async function prepareCellEdit(set: ResultSet, row: number, column: number, value: string | null) {
@@ -745,12 +763,12 @@ ${r.sql}`,
   }
 
   // ---------- Atalhos globais (fase de captura: antes do Monaco) ----------
-  const modalOpen = !!(danger || guardDlg || closingTran || appClose || confirmDisconnect || mapOpen || cellEdit)
+  const modalOpen = !!(danger || guardDlg || closingTran || appClose || confirmDisconnect || mapOpen || cellEdit || plan)
   const aiModeRef = useRef(aiMode)
   aiModeRef.current = aiMode
   const aiBusyRef = useRef(false)
-  const latest = useRef({ newTab, requestClose, saveTab, openFile, activeTab, execute, stop, modalOpen, noAdvice, formatActive })
-  latest.current = { newTab, requestClose, saveTab, openFile, activeTab, execute, stop, modalOpen, noAdvice, formatActive }
+  const latest = useRef({ newTab, requestClose, saveTab, openFile, activeTab, execute, stop, modalOpen, noAdvice, formatActive, explain })
+  latest.current = { newTab, requestClose, saveTab, openFile, activeTab, execute, stop, modalOpen, noAdvice, formatActive, explain }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const l = latest.current
@@ -780,6 +798,7 @@ ${r.sql}`,
       if (!e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
       if (k === 'enter') return run(() => void l.execute('current'))
+      if (k === 'e' && e.shiftKey) return run(() => void l.explain())
       if (e.key === '\\' || e.code === 'Backslash' || e.code === 'IntlBackslash') return run(() => void l.execute('current', { newSubTab: true }))
       if (k === 't') run(l.newTab)
       else if (k === 'w') run(() => l.activeTab && l.requestClose(l.activeTab))
@@ -970,6 +989,7 @@ ${r.sql}`,
                 onToggleAlias={toggleAutoAlias}
                 metaLoading={activeMeta.loading}
                 onFormat={formatActive}
+                  onExplain={() => void explain()}
                 aiMode={aiMode}
                 aiBusy={aiBusyTab === activeTab.id}
                 onToggleAi={toggleAi}
@@ -1012,6 +1032,7 @@ ${r.sql}`,
         onRollback={() => activeTab && void tranAction('rollback', activeTab)}
       />
 
+      {plan && <PlanView plan={plan} onClose={() => setPlan(null)} />}
       {cellEdit && (
         <ConfirmDialog title="Gravar no banco" confirmLabel={cellEdit.plan.inTransaction ? 'Alterar na transação' : 'Gravar'} danger onConfirm={() => void applyCellEdit()} onCancel={() => setCellEdit(null)}>
           <p>

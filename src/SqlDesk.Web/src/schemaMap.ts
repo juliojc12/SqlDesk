@@ -10,8 +10,9 @@ export interface MapNode {
 
 export interface SchemaMapData {
   nodes: MapNode[]
-  /** Ligações prováveis, deduzidas do nome da coluna (não são chaves estrangeiras lidas do banco). */
+  /** Chaves estrangeiras do banco; sem nenhuma, ligações prováveis pelo nome da coluna (`guessed`). */
   links: { from: number; to: number }[]
+  guessed: boolean
   /** Quantos objetos casam com o filtro, mesmo os que ficaram de fora pelo limite. */
   total: number
 }
@@ -38,12 +39,25 @@ export function buildMap(index: MetaIndex, filter: string, limit = 240): SchemaM
     return { ...o, x: Math.cos(i * GOLDEN_ANGLE) * radius, y: Math.sin(i * GOLDEN_ANGLE) * radius }
   })
 
-  // `ClienteId` ou `cliente_id` aponta para a tabela Cliente ou Clientes.
+  const links: SchemaMapData['links'] = []
+  if (index.foreignKeys.length > 0) {
+    const position = new Map(nodes.map((n, i) => [`${n.object.schema}.${n.object.name}`.toLowerCase(), i]))
+    const seen = new Set<string>()
+    for (const k of index.foreignKeys) {
+      const from = position.get(`${k.schema}.${k.table}`.toLowerCase())
+      const to = position.get(`${k.refSchema}.${k.refTable}`.toLowerCase())
+      if (from === undefined || to === undefined || from === to || seen.has(`${from}-${to}`)) continue
+      seen.add(`${from}-${to}`)
+      links.push({ from, to })
+    }
+    return { nodes, links, guessed: false, total: matches.length }
+  }
+
+  // Banco sem chaves declaradas: `ClienteId` ou `cliente_id` aponta para a tabela Cliente ou Clientes.
   const tables = new Map<string, number>()
   nodes.forEach((n, i) => {
     if (n.object.type === 'table') tables.set(key(n.object.name), i)
   })
-  const links: SchemaMapData['links'] = []
   nodes.forEach((n, from) => {
     const targets = new Set<number>()
     for (const c of n.columns) {
@@ -56,5 +70,5 @@ export function buildMap(index: MetaIndex, filter: string, limit = 240): SchemaM
     targets.forEach((to) => links.push({ from, to }))
   })
 
-  return { nodes, links, total: matches.length }
+  return { nodes, links, guessed: true, total: matches.length }
 }

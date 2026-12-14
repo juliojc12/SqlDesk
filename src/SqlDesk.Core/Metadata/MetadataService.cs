@@ -9,6 +9,9 @@ public sealed record MetaObject(string Schema, string Name, string Type);
 
 public sealed record MetaColumn(string Name, string Type, bool Nullable);
 
+/// <summary>Uma coluna de uma chave estrangeira (chave composta vira uma linha por coluna).</summary>
+public sealed record MetaForeignKey(string Schema, string Table, string Column, string RefSchema, string RefTable, string RefColumn);
+
 /// <summary>Cache de uma conexão. <see cref="Columns"/> é indexado por <c>schema.objeto</c> e só vale com <see cref="ColumnsLoaded"/>.</summary>
 public sealed record MetadataSnapshot(
     IReadOnlyList<string> Schemas,
@@ -16,7 +19,11 @@ public sealed record MetadataSnapshot(
     IReadOnlyDictionary<string, IReadOnlyList<MetaColumn>> Columns,
     bool ColumnsLoaded,
     DateTimeOffset LoadedAt,
-    bool HasSchemaLevel = true);
+    bool HasSchemaLevel = true,
+    IReadOnlyList<MetaForeignKey>? Keys = null)
+{
+    public IReadOnlyList<MetaForeignKey> ForeignKeys => Keys ?? [];
+}
 
 public static class MetaPhase
 {
@@ -30,6 +37,14 @@ public static class MetadataQueries
     public const string Objects =
         "SELECT s.name, o.name, o.type FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id " +
         "WHERE o.is_ms_shipped = 0 AND o.type IN ('U','V','P','FN','IF','TF') ORDER BY s.name, o.name";
+
+    public const string ForeignKeys =
+        "SELECT s.name, t.name, c.name, rs.name, rt.name, rc.name FROM sys.foreign_key_columns k " +
+        "JOIN sys.tables t ON t.object_id = k.parent_object_id JOIN sys.schemas s ON s.schema_id = t.schema_id " +
+        "JOIN sys.columns c ON c.object_id = k.parent_object_id AND c.column_id = k.parent_column_id " +
+        "JOIN sys.tables rt ON rt.object_id = k.referenced_object_id JOIN sys.schemas rs ON rs.schema_id = rt.schema_id " +
+        "JOIN sys.columns rc ON rc.object_id = k.referenced_object_id AND rc.column_id = k.referenced_column_id " +
+        "ORDER BY s.name, t.name, k.constraint_object_id, k.constraint_column_id";
 
     public const string Columns =
         "SELECT s.name, o.name, c.name, t.name, c.max_length, c.precision, c.scale, c.is_nullable " +
@@ -61,6 +76,15 @@ public static class MetadataReader
         var list = new List<MetaObject>();
         while (await r.ReadAsync(ct))
             list.Add(new MetaObject(r.GetString(0), r.GetString(1), meta.ObjectKind(r.GetString(2))));
+        return list;
+    }
+
+    /// <summary>Lê schema, tabela, coluna e o trio apontado, de qualquer provedor.</summary>
+    public static async Task<List<MetaForeignKey>> ReadForeignKeysAsync(DbDataReader r, CancellationToken ct)
+    {
+        var list = new List<MetaForeignKey>();
+        while (await r.ReadAsync(ct))
+            list.Add(new MetaForeignKey(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5)));
         return list;
     }
 
@@ -155,6 +179,20 @@ public sealed class MetadataService
         return true;
     }
 
+    /// <summary>Sem permissão (ou outro erro) nas chaves, o resto dos metadados continua valendo.</summary>
+    private static async Task<List<MetaForeignKey>> LoadForeignKeysAsync(DbConnection conn, IMetadataSql meta)
+    {
+        try
+        {
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = meta.ForeignKeysSql;
+            cmd.CommandTimeout = 60;
+            await using var reader = await cmd.ExecuteReaderAsync();
+            return await MetadataReader.ReadForeignKeysAsync(reader, default);
+        }
+        catch (DbException) { return []; }
+    }
+
     private async Task LoadAsync(
         Func<Guid, CancellationToken, Task<(DbConnection Connection, IDatabaseProvider Provider)>> openConnection,
         Guid connectionId, Action<string, string?> onPhase)
@@ -182,7 +220,9 @@ public sealed class MetadataService
             cmd.CommandTimeout = 120;
             await using var reader = await cmd.ExecuteReaderAsync();
             var columns = await MetadataReader.ReadColumnsAsync(reader, meta, default);
-            _cache[connectionId] = new MetadataSnapshot(MetadataReader.SchemasOf(objects), objects, columns, true, DateTimeOffset.UtcNow, meta.HasSchemaLevel);
+            await reader.DisposeAsync();
+            var keys = await LoadForeignKeysAsync(conn, meta);
+            _cache[connectionId] = new MetadataSnapshot(MetadataReader.SchemasOf(objects), objects, columns, true, DateTimeOffset.UtcNow, meta.HasSchemaLevel, keys);
         }
     }
 }

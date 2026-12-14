@@ -20,6 +20,7 @@ interface Props {
   onToggleAlias: () => void
   metaLoading: boolean
   onFormat: () => void
+  onExplain: () => void
   onRefreshMetadata: () => void
   aiMode: boolean
   aiBusy: boolean
@@ -28,7 +29,7 @@ interface Props {
 
 const ghost = 'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm text-fg enabled:hover:bg-hover disabled:opacity-40'
 
-export function Toolbar({ tab, color, onSave, onOpen, onConnect, onDisconnect, onPickConnection, running, onRun, onRunScript, onStop, tranCount, onBeginTran, autoAlias, onToggleAlias, metaLoading, onRefreshMetadata, onFormat, aiMode, aiBusy, onToggleAi }: Props) {
+export function Toolbar({ tab, color, onSave, onOpen, onConnect, onDisconnect, onPickConnection, running, onRun, onRunScript, onStop, tranCount, onBeginTran, autoAlias, onToggleAlias, metaLoading, onRefreshMetadata, onFormat, onExplain, aiMode, aiBusy, onToggleAi }: Props) {
   const connected = tab.status === 'connected'
   const canRun = (connected || retriesOnRun(tab)) && !running && !aiBusy
   return (
@@ -81,6 +82,9 @@ export function Toolbar({ tab, color, onSave, onOpen, onConnect, onDisconnect, o
       </button>
       <button className={ghost} title="Formatar o SQL: a seleção ou o texto todo (Shift+Alt+F)" onClick={onFormat}>
         Formatar
+      </button>
+      <button className={ghost} disabled={!connected || running} title="Plano estimado da consulta sob o cursor, sem executar (Ctrl+Shift+E)" onClick={onExplain}>
+        Plano
       </button>
       <Toggle
         on={autoAlias}

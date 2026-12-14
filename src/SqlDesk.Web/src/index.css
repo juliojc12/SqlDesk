@@ -149,3 +149,12 @@ input, textarea { user-select: text; }
   .run-button[data-busy="true"]::after, .dialog-in, .map-in, .map-node, .map-link, .rows-in [role="row"][aria-rowindex] { animation: none; }
   .run-button { transition: none; }
 }
+
+/* ---------- Plano de execução: linhas ligando cada passo aos que o alimentam ---------- */
+.plan-children { position: relative; }
+.plan-children::before { content: ""; position: absolute; right: 100%; top: 50%; width: 1rem; border-top: 1px solid rgb(165 176 255 / 0.4); }
+.plan-children > .plan-step { position: relative; }
+.plan-children > .plan-step::before { content: ""; position: absolute; right: 100%; top: 50%; width: 1rem; border-top: 1px solid rgb(165 176 255 / 0.4); }
+.plan-children > .plan-step:not(:only-child)::after { content: ""; position: absolute; right: calc(100% + 1rem); top: -0.375rem; bottom: -0.375rem; border-left: 1px solid rgb(165 176 255 / 0.4); }
+.plan-children > .plan-step:first-child:not(:only-child)::after { top: 50%; }
+.plan-children > .plan-step:last-child:not(:only-child)::after { bottom: 50%; }

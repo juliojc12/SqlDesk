@@ -134,7 +134,7 @@ export function SchemaMap({ connectionName, meta, color, onOpen, onClose }: Prop
         />
         <p className="text-xs text-muted" aria-live="polite">
           {map
-            ? `${map.total} ${map.total === 1 ? 'objeto' : 'objetos'}${map.total > map.nodes.length ? `, mostrando ${map.nodes.length}: refine a busca` : ''}. Enter abre o primeiro. As linhas são prováveis, pelo nome da coluna.`
+            ? `${map.total} ${map.total === 1 ? 'objeto' : 'objetos'}${map.total > map.nodes.length ? `, mostrando ${map.nodes.length}: refine a busca` : ''}. Enter abre o primeiro. ${map.guessed ? 'Sem chaves estrangeiras: as linhas são prováveis, pelo nome da coluna.' : 'As linhas são as chaves estrangeiras do banco.'}`
             : meta.loading
               ? 'Lendo os metadados do banco…'
               : meta.error ?? (connectionName ? 'Metadados ainda não carregados. Conecte uma aba a este banco.' : 'Abra uma aba com conexão para ver o mapa.')}

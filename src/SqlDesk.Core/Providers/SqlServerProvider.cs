@@ -84,6 +84,7 @@ public sealed class SqlServerProvider : IDatabaseProvider
     {
         public string ObjectsSql => MetadataQueries.Objects;
         public string ColumnsSql => MetadataQueries.Columns;
+        public string ForeignKeysSql => MetadataQueries.ForeignKeys;
         public string ObjectKind(string rawType) => MetadataReader.ObjectKind(rawType);
         public string FormatType(DbDataReader row) =>
             MetadataReader.FormatType(row.GetString(3), Convert.ToInt32(row.GetValue(4)), Convert.ToInt32(row.GetValue(5)), Convert.ToInt32(row.GetValue(6)));

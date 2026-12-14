@@ -39,6 +39,16 @@ internal sealed class LocalDb : IAsyncDisposable
     public SessionDb Db { get; private set; } = null!;
     public CellEditService Edit { get; private set; } = null!;
 
+    public DbConnection Connection => Sessions.GetConnection("t1")!;
+
+    /// <summary>Outra conexão ao mesmo banco, como a que o app abre para ler metadados.</summary>
+    public async Task<(DbConnection, IDatabaseProvider)> OpenSideAsync(CancellationToken ct)
+    {
+        var c = new SqlConnection(ConnectionString(_name));
+        await c.OpenAsync(ct);
+        return (c, ProviderRegistry.Get(ProviderIds.SqlServer));
+    }
+
     private sealed class NoProtector : IPasswordProtector
     {
         public string Protect(string plain) => plain;
@@ -55,7 +65,7 @@ internal sealed class LocalDb : IAsyncDisposable
         db.Sessions.AttachForTests("t1", conn, ProviderRegistry.For(new ConnectionSettings("x", "x", "x")));
         db.Db = new SessionDb(db.Sessions);
         db.Edit = new CellEditService(db.Sessions, db.Db);
-        foreach (var batch in setup.Split("\nGO\n")) await db.ExecAsync(batch);
+        foreach (var batch in System.Text.RegularExpressions.Regex.Split(setup, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)) await db.ExecAsync(batch);
         return db;
     }
 

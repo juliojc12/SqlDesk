@@ -39,6 +39,8 @@ public sealed class TabSessionManager : IAsyncDisposable
     /// <summary>Provedor do banco da conexão aberta na aba, ou null se a aba não está conectada.</summary>
     public IDatabaseProvider? GetProvider(string tabId) => _sessions.TryGetValue(tabId, out var s) ? s.Provider : null;
 
+    public Guid? GetConnectionId(string tabId) => _sessions.TryGetValue(tabId, out var s) ? s.ConnectionId : null;
+
     public int? GetCommandTimeout(string tabId) => _sessions.TryGetValue(tabId, out var s) ? s.CommandTimeout : null;
 
     /// <summary>Transações que o próprio app abriu na aba e ainda não confirmou nem desfez (zera ao desconectar).</summary>

@@ -64,6 +64,16 @@ public static class PromptBuilder
             if (sb.Length + line.Length + 1 > maxChars) continue;
             sb.AppendLine(line);
         }
+
+        var foreignKeys = snapshot.ForeignKeys.Select(k => snapshot.HasSchemaLevel
+            ? $"{k.Schema}.{k.Table}.{k.Column} -> {k.RefSchema}.{k.RefTable}.{k.RefColumn}"
+            : $"{k.Table}.{k.Column} -> {k.RefTable}.{k.RefColumn}").ToList();
+        if (foreignKeys.Count > 0 && sb.Length + 16 < maxChars)
+        {
+            sb.AppendLine("Foreign keys:");
+            foreach (var line in foreignKeys)
+                if (sb.Length + line.Length + 1 <= maxChars) sb.AppendLine(line);
+        }
         return sb.ToString().TrimEnd();
     }
 }

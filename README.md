@@ -8,9 +8,12 @@ Cliente desktop leve para consultar bancos **SQL Server, MySQL e MariaDB**, só 
 
 ![Mapa do banco](docs/mapa.png)
 
+![Plano de execução](docs/plano.png)
+
 ## Funcionalidades
 
-- **Mapa do banco** (`Ctrl+K`): tabelas, views e procedures como uma constelação pesquisável por nome ou coluna; clicar abre a query. As linhas entre tabelas são **prováveis**, deduzidas do nome da coluna (`ClienteId` aponta para `Clientes`), e não chaves estrangeiras lidas do banco.
+- **Mapa do banco** (`Ctrl+K`): tabelas, views e procedures como uma constelação pesquisável por nome ou coluna; clicar abre a query. As linhas entre tabelas são as **chaves estrangeiras** do banco; num banco sem nenhuma declarada, são prováveis, deduzidas do nome da coluna (`ClienteId` aponta para `Clientes`). As chaves também vão para a IA junto do esquema.
+- **Plano de execução** (`Ctrl+Shift+E` ou botão Plano): o plano **estimado** da consulta sob o cursor, desenhado como árvore, com o custo de cada passo, linhas estimadas e alertas (leitura da tabela inteira, índice sugerido). A consulta não é executada e só `SELECT` de leitura é aceito. Usa uma conexão própria, então tabelas temporárias da aba não são vistas.
 - **Ambiente vivo:** o fundo assume a cor da conexão, acelera enquanto a consulta roda e solta uma onda quando ela termina (vermelha em caso de erro). Com a opção do Windows de reduzir animações, fica parado.
 - **Várias conexões ao mesmo tempo**, com autenticação por usuário e senha, cada uma com a sua cor e o tipo do banco ao lado do nome. O diálogo de conexão tem o seletor **Tipo de servidor** (SQL Server, MySQL ou MariaDB). A senha é guardada criptografada (DPAPI) e nunca volta para a interface.
 - **Abas de query coloridas** pela conexão, com restauração das abas ao reabrir o app. `Alt+1` a `Alt+9` vão para a aba nessa posição e `Alt+0` para a última (como no VS Code); `Ctrl+Tab` e `Ctrl+Shift+Tab`, ou `Alt+→` e `Alt+←`, passam para a próxima e a anterior.

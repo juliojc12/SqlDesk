@@ -12,6 +12,15 @@ export interface MetaColumn {
   nullable: boolean
 }
 
+export interface MetaForeignKey {
+  schema: string
+  table: string
+  column: string
+  refSchema: string
+  refTable: string
+  refColumn: string
+}
+
 /** Resposta de `metadata.get`. */
 export interface MetadataDto {
   loaded: boolean
@@ -22,6 +31,7 @@ export interface MetadataDto {
   columns: Record<string, MetaColumn[]>
   /** false no MySQL/MariaDB: o primeiro nível são os bancos e não há schema (ausente vale true). */
   hasSchemaLevel?: boolean
+  foreignKeys?: MetaForeignKey[] | null
 }
 
 const lower = (s: string) => s.toLowerCase()
@@ -32,6 +42,7 @@ export class MetaIndex {
   readonly objects: MetaObject[]
   readonly columnsLoaded: boolean
   readonly hasSchemaLevel: boolean
+  readonly foreignKeys: readonly MetaForeignKey[]
   /** Banco atual da conexão: sem nível de schema, é ele quem desempata nomes iguais (no lugar de `dbo`). */
   defaultSchema: string | undefined
   private readonly byName = new Map<string, MetaObject[]>()
@@ -44,6 +55,7 @@ export class MetaIndex {
     this.columnsLoaded = dto.columnsLoaded
     this.hasSchemaLevel = dto.hasSchemaLevel !== false
     this.defaultSchema = defaultSchema
+    this.foreignKeys = dto.foreignKeys ?? []
     for (const o of dto.objects) {
       push(this.byName, lower(o.name), o)
       push(this.bySchema, lower(o.schema), o)

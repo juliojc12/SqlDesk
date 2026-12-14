@@ -111,7 +111,8 @@ public sealed record MetadataDto(
     IReadOnlyList<string> Schemas,
     IReadOnlyList<SqlDesk.Core.Metadata.MetaObject> Objects,
     IReadOnlyDictionary<string, IReadOnlyList<SqlDesk.Core.Metadata.MetaColumn>> Columns,
-    bool HasSchemaLevel = true);
+    bool HasSchemaLevel = true,
+    IReadOnlyList<SqlDesk.Core.Metadata.MetaForeignKey>? ForeignKeys = null);
 
 /// <param name="Phase">objects | columns | error</param>
 public sealed record MetadataUpdatedEvent(Guid ConnectionId, string Phase, string? Message);

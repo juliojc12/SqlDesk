@@ -324,6 +324,11 @@ public sealed class MySqlProvider : IDatabaseProvider
             $"WHERE ROUTINE_SCHEMA NOT IN {SystemDbs} ORDER BY 1, 2";
 
         // Mesmo formato do SQL Server (8 colunas; a 4ª é o tipo e a 8ª o nullable), para o leitor ser um só.
+        public string ForeignKeysSql =>
+            "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_SCHEMA, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME " +
+            "FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_NAME IS NOT NULL " +
+            "AND TABLE_SCHEMA NOT IN ('mysql', 'sys', 'information_schema', 'performance_schema') " +
+            "ORDER BY TABLE_SCHEMA, TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION";
         public string ColumnsSql =>
             "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, 0, 0, 0, CASE IS_NULLABLE WHEN 'YES' THEN 1 ELSE 0 END " +
             $"FROM information_schema.COLUMNS WHERE TABLE_SCHEMA NOT IN {SystemDbs} ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION";

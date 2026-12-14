@@ -71,6 +71,8 @@ public interface IMetadataSql
 {
     string ObjectsSql { get; }
     string ColumnsSql { get; }
+    /// <summary>Schema, tabela, coluna, schema apontado, tabela apontada e coluna apontada.</summary>
+    string ForeignKeysSql { get; }
     /// <summary>Converte o tipo de objeto devolvido pela consulta para "table"|"view"|"procedure"|"function".</summary>
     string ObjectKind(string rawType);
     /// <summary>Lê uma linha da consulta de colunas para o tipo no formato de exibição.</summary>
