@@ -1,4 +1,4 @@
-import { NEUTRAL_COLOR, tintedSurface } from '../colors'
+import { NEUTRAL_COLOR } from '../colors'
 import type { ConnectionInfo } from '../contracts'
 import { providerOf } from '../providers'
 import { formatElapsed, type TabResults } from '../results'
@@ -26,7 +26,7 @@ const RUN_LABEL: Record<NonNullable<TabResults['lastRun']>['status'], string> = 
   tran_lost: 'transação encerrada pelo script',
 }
 
-/** Barra de status tingida com a cor da conexão da aba ativa; o texto mantém contraste >= 4,5:1. */
+/** Cápsula de status, contornada pela cor da conexão da aba ativa. */
 interface Props {
   tab: Tab | null
   connection: ConnectionInfo | null
@@ -41,20 +41,19 @@ interface Props {
 
 export function StatusBar({ tab, connection, results, openTranTabs, activeTran, tranBusy, onCommit, onRollback }: Props) {
   const color = connection?.color ?? NEUTRAL_COLOR
-  const { bg, fg } = tintedSurface(color)
   const run = results.lastRun
   return (
-    <footer style={{ backgroundColor: bg, color: fg }} className="flex h-10 shrink-0 items-center gap-6 px-5 text-[15px]" role="status">
+    <footer style={{ borderColor: `color-mix(in srgb, ${color} 55%, transparent)` }} className="mx-2 mb-2 flex h-9 shrink-0 items-center gap-6 overflow-hidden rounded-full border bg-input px-4 text-[13px]" role="status">
       {tab ? (
         <>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color, boxShadow: `0 0 10px ${color}` }} aria-hidden />
             {connection?.name ?? 'Sem conexão'} · {LABEL[tab.status]}
           </span>
           {connection && (
             <span className="whitespace-nowrap">
               {providerOf(connection.settings).name}
-              {tab.serverVersion ? ` ${tab.serverVersion}` : ` · ${connection.settings.server}${connection.settings.database ? ` / ${connection.settings.database}` : ''}`}
+              {tab.serverVersion ? ` ${tab.serverVersion}` : ''} · {connection.settings.server}{connection.settings.database ? ` / ${connection.settings.database}` : ''}
             </span>
           )}
           {results.running ? (
@@ -77,8 +76,8 @@ export function StatusBar({ tab, connection, results, openTranTabs, activeTran, 
           {openTranTabs} {openTranTabs === 1 ? 'aba com transação aberta' : 'abas com transação aberta'}
           {activeTran && (
             <>
-              <button disabled={tranBusy} onClick={onCommit} className="rounded border border-current/40 px-2 text-sm font-medium hover:bg-black/10 disabled:opacity-50">Commit</button>
-              <button disabled={tranBusy} onClick={onRollback} className="rounded border border-current/40 px-2 text-sm font-medium hover:bg-black/10 disabled:opacity-50">Rollback</button>
+              <button disabled={tranBusy} onClick={onCommit} className="rounded-full border border-current/40 px-3 text-sm font-medium hover:bg-hover disabled:opacity-50">Commit</button>
+              <button disabled={tranBusy} onClick={onRollback} className="rounded-full border border-current/40 px-3 text-sm font-medium hover:bg-hover disabled:opacity-50">Rollback</button>
             </>
           )}
         </span>

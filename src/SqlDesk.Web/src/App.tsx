@@ -11,6 +11,8 @@ import { ExportChoiceDialog, ExportToast, type ExportJob } from './components/Ex
 import { ConnectionPicker, PasswordPrompt, UnsavedDialog } from './components/TabDialogs'
 import { TabBar } from './components/TabBar'
 import { TitleBar } from './components/TitleBar'
+import { LivingBackground, type Mood } from './components/LivingBackground'
+import { SchemaMap } from './components/SchemaMap'
 import { Toolbar } from './components/Toolbar'
 import { generateAlias } from './alias'
 import { describeRejection, errorDisplayMs } from './rejections'
@@ -108,6 +110,7 @@ export default function App() {
   const [aiMode, setAiMode] = useState(getAiEnabled)
   const [aiBusyTab, setAiBusyTab] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
   const [confirmDisconnect, setConfirmDisconnect] = useState<{ message: string; run: () => Promise<void> } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [sidebarWidth, setSidebarWidth] = useState(() => loadNumber('sidebarWidth', 260))
@@ -701,7 +704,7 @@ ${r.sql}`,
   }
 
   // ---------- Atalhos globais (fase de captura: antes do Monaco) ----------
-  const modalOpen = !!(danger || guardDlg || closingTran || appClose || confirmDisconnect)
+  const modalOpen = !!(danger || guardDlg || closingTran || appClose || confirmDisconnect || mapOpen)
   const aiModeRef = useRef(aiMode)
   aiModeRef.current = aiMode
   const aiBusyRef = useRef(false)
@@ -743,6 +746,7 @@ ${r.sql}`,
       else if (k === 's') run(() => l.activeTab && void l.saveTab(l.activeTab, e.shiftKey))
       else if (k === 'o') run(() => void l.openFile())
       else if (k === 'b') run(() => setSidebarOpen((o) => !o))
+      else if (k === 'k') run(() => (l.modalOpen ? setMapOpen(false) : setMapOpen(true)))
       else if (k === ',') run(() => setSettingsOpen(true))
     }
     window.addEventListener('keydown', onKey, true)
@@ -784,6 +788,23 @@ ${r.sql}`,
   }
 
   const activeMeta = useMeta(activeConn?.id)
+
+  // O mapa mostra o banco da aba ativa; sem aba com conexão, o da conexão selecionada no painel.
+  const mapConn = activeConn ?? connById(selectedId)
+  const mapMeta = useMeta(mapConn?.id)
+  useEffect(() => {
+    if (mapOpen && mapConn) void ensureMetadata(mapConn.id)
+    // ensureMetadata é recriada a cada render; só abrir o mapa ou trocar de conexão dispara a carga.
+  }, [mapOpen, mapConn?.id])
+
+  // A luz do ambiente: cor da conexão e o que está acontecendo com a consulta da aba.
+  const light = activeConn?.color ?? '#6C7BFF'
+  const mood: Mood = results.running || aiBusyTab === activeId && activeId !== null
+    ? 'running'
+    : results.lastRun?.status === 'error' ? 'error' : results.lastRun?.status === 'completed' ? 'success' : 'idle'
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent', light)
+  }, [light])
   const tranTabs = useMemo(
     () => new Set(tabs.filter((t) => (tranCounts[t.id] ?? 0) > 0).map((t) => t.id)),
     [tabs, tranCounts],
@@ -792,9 +813,10 @@ ${r.sql}`,
   const promptConn = connById(promptTab?.connectionId ?? null)
 
   return (
-    <div className="flex h-full flex-col bg-app text-fg">
-      <TitleBar onToggleSidebar={() => setSidebarOpen((o) => !o)} onOpenSettings={() => setSettingsOpen(true)} />
-      <div className="flex min-h-0 flex-1">
+    <div className="flex h-full flex-col text-fg">
+      <LivingBackground color={light} mood={mood} />
+      <TitleBar onToggleSidebar={() => setSidebarOpen((o) => !o)} onOpenSettings={() => setSettingsOpen(true)} onOpenMap={() => setMapOpen(true)} />
+      <div className="flex min-h-0 flex-1 px-2 pb-2">
         {sidebarOpen && (
           <>
             <Sidebar
@@ -813,7 +835,7 @@ ${r.sql}`,
               onRefreshMetadata={(c) => void ensureMetadata(c.id, true)}
               onOpenObject={openObject}
             />
-            <div role="separator" aria-orientation="vertical" className="-ml-px w-1 shrink-0 cursor-col-resize hover:bg-line" onMouseDown={startSidebarResize} />
+            <div role="separator" aria-orientation="vertical" className="w-2 shrink-0 cursor-col-resize rounded-full hover:bg-hover" onMouseDown={startSidebarResize} />
           </>
         )}
 
@@ -834,14 +856,14 @@ ${r.sql}`,
           />
 
           {errorBanner && (
-            <p role="alert" className="flex items-center justify-between bg-red-200 px-4 py-2 text-sm text-red-950">
+            <p role="alert" className="dialog-in my-1 flex items-center justify-between rounded-xl bg-red-200 px-4 py-2 text-sm text-red-950">
               {errorBanner.text}
               <button className="icon ml-4" aria-label="Dispensar aviso" onClick={() => setError(null)}>&#xE8BB;</button>
             </p>
           )}
 
           {notice && (
-            <p role="status" className="flex items-center justify-between border-b border-line bg-hover px-4 py-2 text-sm">
+            <p role="status" className="dialog-in my-1 flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-2 text-sm">
               {notice}
               <button className="icon ml-4" aria-label="Dispensar aviso" onClick={() => setNotice(null)}>&#xE8BB;</button>
             </p>
@@ -849,9 +871,48 @@ ${r.sql}`,
 
           {activeTab ? (
             <>
+              {(activeTab.status === 'error' || activeTab.status === 'no-connection') && activeTab.statusMessage && (
+                <div role="alert" className="my-1 flex items-center gap-4 rounded-xl border border-line bg-surface px-4 py-2 text-sm">
+                  <p title={activeTab.statusMessage} className="min-w-0 flex-1 truncate">{activeTab.statusMessage}</p>
+                  {retriesOnRun(activeTab) && (
+                    <button className="shrink-0 font-medium underline" onClick={() => requestConnect(activeTab)}>Tentar de novo</button>
+                  )}
+                  {activeTab.certificateUntrusted && (
+                    <label className="flex shrink-0 cursor-pointer items-center gap-2 font-medium">
+                      <input type="checkbox" checked={false} onChange={() => void trustCertificateAndReconnect(activeTab)} />
+                      Confiar no certificado deste servidor e reconectar
+                    </label>
+                  )}
+                </div>
+              )}
+              <div className="mt-1 flex min-h-0 flex-1 flex-col">
+                <div className="island flex min-h-0 flex-1 flex-col overflow-hidden">
+                {advice && advice.tabId === activeTab.id && (
+                  <TranAdviceBar
+                    onWrap={() => {
+                      wrapInTransaction(advice.tabId, advice.range, providerOfTab(advice.tabId))
+                      setAdvice(null)
+                    }}
+                    onRunAnyway={() => void execute(advice.mode, { ...advice.opts, skipTranAdvice: true })}
+                    onNeverAsk={() => {
+                      setNoAdvice((cur) => new Set(cur).add(advice.tabId))
+                      void execute(advice.mode, { ...advice.opts, skipTranAdvice: true })
+                    }}
+                  />
+                )}
+                <div className="min-h-0 flex-1">
+                  <EditorPane
+                    tabId={activeTab.id}
+                    initialText={activeTab.text}
+                    onChange={(text) => {
+                      dispatch({ type: 'setText', id: activeTab.id, text })
+                      // O texto mudou: a recomendação (que guarda o trecho antigo) deixa de valer.
+                      setAdvice((a) => (a?.tabId === activeTab.id ? null : a))
+                    }}
+                  />
+                </div>
               <Toolbar
                 tab={activeTab}
-                connection={activeConn}
                 color={activeColor}
                 onSave={() => void saveTab(activeTab)}
                 onOpen={() => void openFile()}
@@ -873,46 +934,8 @@ ${r.sql}`,
                 onToggleAi={toggleAi}
                 onRefreshMetadata={() => activeTab.connectionId && void ensureMetadata(activeTab.connectionId, true)}
               />
-              {(activeTab.status === 'error' || activeTab.status === 'no-connection') && activeTab.statusMessage && (
-                <div role="alert" className="flex items-center gap-4 border-b border-line bg-hover px-4 py-2 text-sm">
-                  <p title={activeTab.statusMessage} className="min-w-0 flex-1 truncate">{activeTab.statusMessage}</p>
-                  {retriesOnRun(activeTab) && (
-                    <button className="shrink-0 font-medium underline" onClick={() => requestConnect(activeTab)}>Tentar de novo</button>
-                  )}
-                  {activeTab.certificateUntrusted && (
-                    <label className="flex shrink-0 cursor-pointer items-center gap-2 font-medium">
-                      <input type="checkbox" checked={false} onChange={() => void trustCertificateAndReconnect(activeTab)} />
-                      Confiar no certificado deste servidor e reconectar
-                    </label>
-                  )}
                 </div>
-              )}
-              <div className="flex min-h-0 flex-1 flex-col">
-                {advice && advice.tabId === activeTab.id && (
-                  <TranAdviceBar
-                    onWrap={() => {
-                      wrapInTransaction(advice.tabId, advice.range, providerOfTab(advice.tabId))
-                      setAdvice(null)
-                    }}
-                    onRunAnyway={() => void execute(advice.mode, { ...advice.opts, skipTranAdvice: true })}
-                    onNeverAsk={() => {
-                      setNoAdvice((cur) => new Set(cur).add(advice.tabId))
-                      void execute(advice.mode, { ...advice.opts, skipTranAdvice: true })
-                    }}
-                  />
-                )}
-                <div className="min-h-0 flex-1 bg-surface">
-                  <EditorPane
-                    tabId={activeTab.id}
-                    initialText={activeTab.text}
-                    onChange={(text) => {
-                      dispatch({ type: 'setText', id: activeTab.id, text })
-                      // O texto mudou: a recomendação (que guarda o trecho antigo) deixa de valer.
-                      setAdvice((a) => (a?.tabId === activeTab.id ? null : a))
-                    }}
-                  />
-                </div>
-                <div role="separator" aria-orientation="horizontal" className="h-1 shrink-0 cursor-row-resize border-t border-line hover:bg-line" onMouseDown={startResultsResize} />
+                <div role="separator" aria-orientation="horizontal" className="h-2 shrink-0 cursor-row-resize rounded-full hover:bg-hover" onMouseDown={startResultsResize} />
                 <div style={{ height: resultsHeight }} className="shrink-0">
                   <ResultsPanel
                     results={results}
@@ -947,6 +970,18 @@ ${r.sql}`,
         onRollback={() => activeTab && void tranAction('rollback', activeTab)}
       />
 
+      {mapOpen && (
+        <SchemaMap
+          connectionName={mapConn?.name ?? null}
+          meta={mapMeta}
+          color={light}
+          onClose={() => setMapOpen(false)}
+          onOpen={(o) => {
+            setMapOpen(false)
+            if (mapConn) openObject(mapConn, o)
+          }}
+        />
+      )}
       {editing && (
         <ConnectionDialog
           connection={editing.connection}

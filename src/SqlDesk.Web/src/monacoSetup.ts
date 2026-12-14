@@ -30,30 +30,32 @@ const sqlTokens = {
 }
 monaco.languages.setMonarchTokensProvider('sql', sqlTokens as never)
 
-// Cores do mockup: fundo do editor igual ao das superfícies, palavras-chave em azul.
+// Fundo transparente: o editor assenta direto sobre a ilha de vidro e a luz da conexão passa por trás do texto.
 monaco.editor.defineTheme('sqldesk-dark', {
   base: 'vs-dark',
   inherit: true,
   rules: [
-    { token: 'keyword.sql', foreground: '569CD6' },
-    { token: 'operator.symbol.sql', foreground: 'D4D4D4' },
-    { token: 'string.sql', foreground: 'CE9178' },
-    { token: 'number.sql', foreground: 'B5CEA8' },
-    { token: 'comment.sql', foreground: '6A9955' },
-    { token: 'comment.quote.sql', foreground: '6A9955' },
-    { token: 'predefined.sql', foreground: 'DCDCAA' },
+    { token: 'keyword.sql', foreground: '8FA2FF', fontStyle: 'bold' },
+    { token: 'operator.symbol.sql', foreground: 'C9CEF5' },
+    { token: 'string.sql', foreground: 'FFB38A' },
+    { token: 'number.sql', foreground: '6FF0C8' },
+    { token: 'comment.sql', foreground: '6C74A8', fontStyle: 'italic' },
+    { token: 'comment.quote.sql', foreground: '6C74A8', fontStyle: 'italic' },
+    { token: 'predefined.sql', foreground: 'FF9BE0' },
   ],
   colors: {
-    'editor.background': '#1C1C1C',
-    'editor.lineHighlightBackground': '#242424',
-    'editorLineNumber.foreground': '#6E6E6E',
-    'editorLineNumber.activeForeground': '#B0B0B0',
-    'editorGutter.background': '#1C1C1C',
-    'editor.selectionBackground': '#264F78',
-    'editorWidget.background': '#1F1F1F',
-    'editorSuggestWidget.background': '#1F1F1F',
-    'editorSuggestWidget.border': '#3A3A3A',
-    'editorSuggestWidget.selectedBackground': '#002347',
+    'editor.background': '#00000000',
+    'editor.lineHighlightBackground': '#A5B0FF12',
+    'editor.lineHighlightBorder': '#00000000',
+    'editorLineNumber.foreground': '#565D8C',
+    'editorLineNumber.activeForeground': '#ECEEFF',
+    'editorGutter.background': '#00000000',
+    'editor.selectionBackground': '#5B6BE066',
+    'editorCursor.foreground': '#FFFFFF',
+    'editorWidget.background': '#171A38',
+    'editorSuggestWidget.background': '#171A38',
+    'editorSuggestWidget.border': '#3B4080',
+    'editorSuggestWidget.selectedBackground': '#2E3575',
   },
 })
 

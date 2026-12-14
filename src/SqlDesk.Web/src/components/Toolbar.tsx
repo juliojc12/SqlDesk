@@ -1,11 +1,9 @@
 import { textOn } from '../colors'
 import { Toggle } from './Toggle'
-import type { ConnectionInfo } from '../contracts'
 import { retriesOnRun, type Tab } from '../tabsState'
 
 interface Props {
   tab: Tab
-  connection: ConnectionInfo | null
   color: string
   onSave: () => void
   onOpen: () => void
@@ -28,13 +26,13 @@ interface Props {
   onToggleAi: () => void
 }
 
-const ghost = 'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm text-fg enabled:hover:bg-hover disabled:opacity-40'
+const ghost = 'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm text-fg enabled:hover:bg-hover disabled:opacity-40'
 
-export function Toolbar({ tab, connection, color, onSave, onOpen, onConnect, onDisconnect, onPickConnection, running, onRun, onRunScript, onStop, tranCount, onBeginTran, autoAlias, onToggleAlias, metaLoading, onRefreshMetadata, onFormat, aiMode, aiBusy, onToggleAi }: Props) {
+export function Toolbar({ tab, color, onSave, onOpen, onConnect, onDisconnect, onPickConnection, running, onRun, onRunScript, onStop, tranCount, onBeginTran, autoAlias, onToggleAlias, metaLoading, onRefreshMetadata, onFormat, aiMode, aiBusy, onToggleAi }: Props) {
   const connected = tab.status === 'connected'
   const canRun = (connected || retriesOnRun(tab)) && !running && !aiBusy
   return (
-    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-4">
+    <div role="toolbar" aria-label="Ações da aba" className="mx-2 mb-2 flex shrink-0 flex-wrap items-center gap-1.5 rounded-3xl border border-line bg-input py-2 pl-3 pr-2">
       <button
         disabled={!canRun}
         onClick={onRun}
@@ -42,7 +40,8 @@ export function Toolbar({ tab, connection, color, onSave, onOpen, onConnect, onD
           ? 'Modo IA: converte o pedido (seleção ou parágrafo sob o cursor) em uma consulta de leitura e a executa (Ctrl+Enter)'
           : 'Executar a seleção ou o statement sob o cursor (Ctrl+Enter). Ctrl+\\ abre o resultado em nova sub-aba'}
         style={{ backgroundColor: color, color: textOn(color) }}
-        className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-[15px] font-medium disabled:opacity-50"
+        data-busy={running || aiBusy}
+        className="run-button flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 font-display text-[15px] font-semibold disabled:opacity-50"
       >
         <span className="icon">{aiMode ? '' : ''}</span> {aiBusy ? 'Consultando…' : aiMode ? 'Consultar (IA)' : 'Executar'}
       </button>
@@ -55,7 +54,7 @@ export function Toolbar({ tab, connection, color, onSave, onOpen, onConnect, onD
         title="Parar (Esc)"
         aria-label="Parar"
         style={running ? { backgroundColor: '#C42B1C', color: '#FFFFFF' } : undefined}
-        className={`${running ? 'font-medium' : 'text-fg opacity-40'} flex h-8 items-center gap-2 rounded-md px-3 text-sm`}
+        className={`${running ? 'font-medium' : 'text-fg opacity-40'} flex h-8 items-center gap-2 rounded-full px-3 text-sm`}
       >
         <span className="icon">&#xE71A;</span> {running && 'Parar'}
       </button>
@@ -106,7 +105,6 @@ export function Toolbar({ tab, connection, color, onSave, onOpen, onConnect, onD
             ) : (
               tab.status !== 'connecting' && <button className={ghost} onClick={onConnect}>Conectar</button>
             )}
-            <span className="min-w-0 truncate">{connection ? `${connection.name} · ${connection.settings.server}` : ''}</span>
           </>
         )}
       </div>

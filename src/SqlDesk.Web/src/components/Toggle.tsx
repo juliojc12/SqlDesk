@@ -9,7 +9,7 @@ export function Toggle({ on, label, title, onClick }: { on: boolean; label: stri
       aria-checked={on}
       title={title}
       onClick={onClick}
-      className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-sm ${
+      className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-sm ${
         on ? 'border-emerald-500 bg-emerald-500/15 font-medium text-emerald-300 hover:bg-emerald-500/25' : 'border-line text-muted hover:bg-hover'
       }`}
     >

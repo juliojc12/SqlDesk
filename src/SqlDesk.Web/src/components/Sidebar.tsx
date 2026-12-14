@@ -54,9 +54,9 @@ export function Sidebar({ connections, selectedId, connectedIds, width, onSelect
   ]
 
   return (
-    <aside style={{ width }} className="flex shrink-0 flex-col border-r border-line bg-sidebar" aria-label="Conexões">
+    <aside style={{ width }} className="island flex shrink-0 flex-col" aria-label="Conexões">
       <div className="flex h-10 items-center justify-between px-4">
-        <span className="text-sm text-muted">Conexões</span>
+        <span className="font-display text-[15px] font-semibold">Conexões</span>
         <button className="icon flex h-7 w-7 items-center justify-center rounded text-fg hover:bg-hover" title="Nova conexão" aria-label="Nova conexão" onClick={onNew}>
           &#xE710;
         </button>
@@ -74,7 +74,7 @@ export function Sidebar({ connections, selectedId, connectedIds, width, onSelect
                 setMenu({ x: e.clientX, y: e.clientY, conn: c })
               }}
               title={`${providerOf(c.settings).name} · ${c.settings.server} · ${c.settings.database}${connectedIds.has(c.id) ? ' (conectado)' : ''}`}
-              className={`flex cursor-pointer items-center gap-2 rounded-lg py-2 pl-1 pr-3 text-[15px] ${c.id === selectedId ? 'bg-selected' : 'hover:bg-hover'}`}
+              className={`flex cursor-pointer items-center gap-2 rounded-xl py-2 pl-1 pr-3 text-[14px] ${c.id === selectedId ? 'bg-selected' : 'hover:bg-hover'}`}
             >
               <button
                 className="icon flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] text-muted hover:bg-selected"

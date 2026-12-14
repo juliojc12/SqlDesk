@@ -29,8 +29,8 @@ export function TabBar({ tabs, activeId, connections, onActivate, onClose, onRen
   }, [activeId, tabs.length])
 
   return (
-    <div className="flex h-10 shrink-0 items-stretch border-b border-line bg-sidebar">
-      <div role="tablist" aria-label="Abas de query" className="thin-scroll flex min-w-0 overflow-x-auto overflow-y-hidden">
+    <div className="flex h-10 shrink-0 items-center">
+      <div role="tablist" aria-label="Abas de query" className="thin-scroll flex min-w-0 gap-1.5 overflow-x-auto overflow-y-hidden p-0.5">
         {tabs.map((t, i) => {
           const color = connections.find((c) => c.id === t.connectionId)?.color ?? NEUTRAL_COLOR
           const active = t.id === activeId
@@ -69,11 +69,11 @@ export function TabBar({ tabs, activeId, connections, onActivate, onClose, onRen
               onDoubleClick={() => setRenaming(t.id)}
               title={(t.filePath ?? t.title) + (i < 9 ? ` (Alt+${i + 1})` : '') + (i === tabs.length - 1 ? ' (Alt+0)' : '')}
               style={{
-                borderTopColor: color,
-                boxShadow: dropTarget ? 'inset 3px 0 0 var(--fg)' : undefined,
-                backgroundColor: active ? `color-mix(in srgb, ${color} 10%, var(--surface))` : undefined,
+                borderColor: active ? color : undefined,
+                boxShadow: dropTarget ? 'inset 3px 0 0 var(--fg)' : active ? `0 0 18px -6px ${color}` : undefined,
+                backgroundColor: active ? `color-mix(in srgb, ${color} 24%, rgb(13 15 34 / 0.85))` : undefined,
               }}
-              className={`group flex max-w-56 shrink-0 cursor-pointer items-center gap-2 border-t-[3px] px-3 text-sm ${active ? 'text-fg' : 'text-muted hover:bg-hover'}`}
+              className={`group flex h-8 max-w-56 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm transition-colors ${active ? 'text-fg' : 'border-line bg-input text-muted hover:text-fg'}`}
             >
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden />
               {renaming === t.id ? (

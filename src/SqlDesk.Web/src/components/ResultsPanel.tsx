@@ -74,7 +74,7 @@ export function ResultsPanel({ results, color, onActivate, onJumpToLine, onLoadA
   const exportBtn = 'flex h-8 items-center gap-2 rounded-md border border-line bg-hover px-3 text-sm font-medium text-fg enabled:hover:border-muted enabled:hover:bg-selected disabled:opacity-40'
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-surface" aria-label="Resultados">
+    <section className="island flex h-full min-h-0 flex-col overflow-hidden" aria-label="Resultados">
       <div className="flex h-11 shrink-0 items-center gap-5 border-b border-line px-5">
         <div role="tablist" className="thin-scroll flex min-w-0 gap-5 overflow-x-auto overflow-y-hidden">
           {results.sets.map((s) => {

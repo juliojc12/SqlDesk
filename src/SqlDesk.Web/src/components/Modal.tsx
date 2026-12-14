@@ -19,7 +19,7 @@ export function Modal({ title, children, onCancel, width = 400, role = 'dialog' 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay backdrop-blur-md"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation()
@@ -40,7 +40,7 @@ export function Modal({ title, children, onCancel, width = 400, role = 'dialog' 
         }
       }}
     >
-      <div ref={ref} role={role} aria-modal aria-label={title} style={{ width }} className="max-h-[90vh] rounded-xl border border-line bg-surface shadow-2xl">
+      <div ref={ref} role={role} aria-modal aria-label={title} style={{ width }} className="dialog-in max-h-[90vh] rounded-2xl border border-line bg-surface shadow-2xl">
         {children}
       </div>
     </div>

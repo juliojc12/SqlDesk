@@ -71,6 +71,14 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
   const [widths, setWidths] = useState<number[]>(() => columns.map((c, i) => initialWidth(c, rows, i)))
   const [sel, setSel] = useState<Selection>(emptySelection)
   const autosized = useRef(rows.length > 0)
+  // Cascata de entrada só na primeira exibição: a virtualização remonta linhas a cada rolagem.
+  const [entering, setEntering] = useState(true)
+  const hasRows = rows.length > 0
+  useEffect(() => {
+    if (!hasRows) return
+    const h = window.setTimeout(() => setEntering(false), 800)
+    return () => window.clearTimeout(h)
+  }, [hasRows])
   const dragging = useRef(false)
   const dragFrom = useRef<number | null>(null)
 
@@ -193,7 +201,7 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
   for (let i = first; i <= last; i++) visible.push(i)
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className={`flex h-full min-h-0 flex-col font-mono ${entering ? 'rows-in' : ''}`}>
       <div
         ref={scroller}
         tabIndex={0}
@@ -269,8 +277,8 @@ export function DataGrid({ set, color, copyWithHeader, onCopyWithHeaderChange, o
                 key={r}
                 role="row"
                 aria-rowindex={r + 1}
-                style={{ position: 'absolute', top: HEADER_H + r * ROW_H, height: ROW_H, width: totalW, backgroundColor: r % 2 === 1 ? 'var(--stripe)' : undefined }}
-                className="flex border-b border-line/60 text-[14px]"
+                style={{ position: 'absolute', top: HEADER_H + r * ROW_H, height: ROW_H, width: totalW, backgroundColor: r % 2 === 1 ? 'var(--stripe)' : undefined, ['--i' as string]: r }}
+                className="flex border-b border-line/60 text-[13px] hover:!bg-hover"
               >
                 <div
                   style={{ width: ROWNUM_W }}

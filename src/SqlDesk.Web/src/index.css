@@ -1,22 +1,25 @@
 @import "tailwindcss";
 
-/* Tema único: escuro, como no mockup (model-app.png). */
+/*
+ * Tema "luz do banco": índigo profundo, painéis de vidro flutuando e uma única cor viva por vez,
+ * a da conexão ativa (--accent), que ilumina o fundo, o botão Executar e as bordas sob o ponteiro.
+ */
 :root {
-  --app: #151515;
-  --surface: #1c1c1c;
-  --sidebar: #171717;
-  --line: #2e2e2e;
-  --fg: #e8e8e8;
-  --muted: #8c8c8c;
-  --hover: #262626;
-  --selected: #212121;
-  --input: #121212;
-  --overlay: rgb(0 0 0 / 0.6);
-  --danger: #ff6b5e;
+  --app: #090b1a;
+  --surface: #151833;
+  --sidebar: #11142b;
+  --line: rgb(165 176 255 / 0.14);
+  --fg: #eceeff;
+  --muted: #9aa0c9;
+  --hover: rgb(165 176 255 / 0.11);
+  --selected: rgb(165 176 255 / 0.18);
+  --input: rgb(7 9 22 / 0.72);
+  --overlay: rgb(4 5 14 / 0.6);
+  --danger: #ff7383;
   --warn-bg: #fbe6cc;
   --warn-fg: #5a3200;
-  /* Listras da grade de resultados: bem sutis, só o suficiente para acompanhar uma linha com o olho. */
-  --stripe: rgb(255 255 255 / 0.028);
+  --stripe: rgb(165 176 255 / 0.045);
+  --accent: #6c7bff;
   color-scheme: dark;
 }
 
@@ -32,7 +35,8 @@
   --color-input: var(--input);
   --color-overlay: var(--overlay);
   --color-danger: var(--danger);
-  --font-ui: "Fira Code", "Cascadia Code", Consolas, monospace;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Fira Code", "Cascadia Code", Consolas, monospace;
 }
 
@@ -48,6 +52,8 @@ body {
   user-select: none;
 }
 
+#root { position: relative; isolation: isolate; }
+
 input, textarea { user-select: text; }
 
 .icon {
@@ -62,12 +68,82 @@ input, textarea { user-select: text; }
 
 .thin-scroll { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
-:focus-visible { outline: 2px solid color-mix(in srgb, var(--fg) 55%, transparent); outline-offset: 1px; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 80%, white); outline-offset: 1px; }
+/* O cursor já mostra que o editor está em foco. */
+.monaco-editor, .monaco-editor :focus-visible { outline: none !important; }
+
+/* ---------- Ilhas de vidro, com a borda acesa perto do ponteiro ---------- */
+@property --mx { syntax: "<length>"; inherits: false; initial-value: -999px; }
+@property --my { syntax: "<length>"; inherits: false; initial-value: -999px; }
+
+.island {
+  background: linear-gradient(165deg, rgb(28 32 68 / 0.8), rgb(13 15 34 / 0.84));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 50px -30px rgb(0 0 0 / 0.9);
+}
+.island:not(.fixed, .absolute) { position: relative; }
+.island::before {
+  --mx: inherit;
+  --my: inherit;
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--mx) var(--my), var(--accent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* ---------- Botão Executar: brilha na cor da conexão; enquanto roda, um anel gira em volta ---------- */
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+.run-button { position: relative; box-shadow: 0 0 22px -4px var(--accent); transition: transform 0.15s ease, box-shadow 0.2s ease; }
+.run-button:enabled:hover { transform: translateY(-1px); box-shadow: 0 0 34px -2px var(--accent); }
+.run-button:enabled:active { transform: scale(0.96); }
+.run-button[data-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: conic-gradient(from var(--spin), transparent 0 55%, var(--accent), #fff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: spin-ring 0.9s linear infinite;
+}
+@keyframes spin-ring { to { --spin: 360deg; } }
+
+/* ---------- Entradas: só em resposta a uma ação ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+.dialog-in { animation: rise 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+.map-in { animation: fade 0.25s ease both; }
+.map-node { animation: fade 0.4s ease backwards; transition: opacity 0.2s ease; }
+.map-link { stroke-dasharray: 6 5; animation: dash 0.8s linear infinite; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes dash { to { stroke-dashoffset: -11; } }
+
+/* Linhas do resultado chegando em cascata (só na primeira exibição, não a cada rolagem). */
+.rows-in [role="row"][aria-rowindex] { animation: row-in 0.3s ease backwards; animation-delay: calc(min(var(--i), 18) * 22ms); }
+@keyframes row-in { from { opacity: 0; transform: translateX(-14px); } }
 
 /* Trecho executado, destacado por instantes no editor. */
-.exec-highlight { background: color-mix(in srgb, var(--fg) 22%, transparent); border-radius: 2px; }
+.exec-highlight { background: color-mix(in srgb, var(--accent) 34%, transparent); border-radius: 3px; }
 
-/* Faixa indeterminada do resultado em execução. Sem animação para quem pediu menos movimento no sistema. */
+/* Faixa indeterminada do resultado em execução. */
 @keyframes running-bar { from { left: -35%; } to { left: 100%; } }
-.running-bar { animation: running-bar 1.1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .running-bar { animation: none; left: 0; width: 100%; opacity: 0.6; } }
+.running-bar { animation: running-bar 1.1s ease-in-out infinite; box-shadow: 0 0 14px var(--accent); }
+
+/* Sem movimento para quem pediu isso no sistema. */
+@media (prefers-reduced-motion: reduce) {
+  .running-bar { animation: none; left: 0; width: 100%; opacity: 0.6; }
+  .run-button[data-busy="true"]::after, .dialog-in, .map-in, .map-node, .map-link, .rows-in [role="row"][aria-rowindex] { animation: none; }
+  .run-button { transition: none; }
+}

@@ -2,12 +2,16 @@
 
 # SqlLite Studio
 
-Cliente desktop leve para consultar bancos **SQL Server, MySQL e MariaDB**, só para Windows. Interface moderna em tema escuro, execução no estilo do DBeaver e travas contra comandos destrutivos.
+Cliente desktop leve para consultar bancos **SQL Server, MySQL e MariaDB**, só para Windows. Visual próprio em vidro e luz (a cor da conexão ativa ilumina o ambiente), execução no estilo do DBeaver e travas contra comandos destrutivos.
 
 ![SqlLite Studio](docs/screenshot.png)
 
+![Mapa do banco](docs/mapa.png)
+
 ## Funcionalidades
 
+- **Mapa do banco** (`Ctrl+K`): tabelas, views e procedures como uma constelação pesquisável por nome ou coluna; clicar abre a query. As linhas entre tabelas são **prováveis**, deduzidas do nome da coluna (`ClienteId` aponta para `Clientes`), e não chaves estrangeiras lidas do banco.
+- **Ambiente vivo:** o fundo assume a cor da conexão, acelera enquanto a consulta roda e solta uma onda quando ela termina (vermelha em caso de erro). Com a opção do Windows de reduzir animações, fica parado.
 - **Várias conexões ao mesmo tempo**, com autenticação por usuário e senha, cada uma com a sua cor e o tipo do banco ao lado do nome. O diálogo de conexão tem o seletor **Tipo de servidor** (SQL Server, MySQL ou MariaDB). A senha é guardada criptografada (DPAPI) e nunca volta para a interface.
 - **Abas de query coloridas** pela conexão, com restauração das abas ao reabrir o app. `Alt+1` a `Alt+9` vão para a aba nessa posição e `Alt+0` para a última (como no VS Code); `Ctrl+Tab` e `Ctrl+Shift+Tab`, ou `Alt+→` e `Alt+←`, passam para a próxima e a anterior.
 - **Editor Monaco** com autocomplete contextual (tabelas, colunas, schemas ou bancos, procedures) e alias automático de tabela.
