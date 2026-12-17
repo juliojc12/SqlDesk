@@ -333,6 +333,28 @@ public sealed class MySqlProvider : IDatabaseProvider
             "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, 0, 0, 0, CASE IS_NULLABLE WHEN 'YES' THEN 1 ELSE 0 END " +
             $"FROM information_schema.COLUMNS WHERE TABLE_SCHEMA NOT IN {SystemDbs} ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION";
 
+        // Valores do information_schema: estimados pelo servidor e, no MySQL 8, guardados em cache por até um dia.
+        public string TableSizesSql =>
+            "SELECT TABLE_SCHEMA, TABLE_NAME, COALESCE(DATA_LENGTH, 0) + COALESCE(INDEX_LENGTH, 0) FROM information_schema.TABLES " +
+            $"WHERE TABLE_TYPE <> 'VIEW' AND TABLE_SCHEMA NOT IN {SystemDbs}";
+
+        // AUTO_INCREMENT é o próximo valor, por isso o -1.
+        public string IdUsageSql =>
+            "SELECT t.TABLE_SCHEMA, t.TABLE_NAME, 100e0 * (t.AUTO_INCREMENT - 1) / CASE c.DATA_TYPE " +
+            "WHEN 'tinyint' THEN IF(c.COLUMN_TYPE LIKE '%unsigned%', 255e0, 127e0) " +
+            "WHEN 'smallint' THEN IF(c.COLUMN_TYPE LIKE '%unsigned%', 65535e0, 32767e0) " +
+            "WHEN 'mediumint' THEN IF(c.COLUMN_TYPE LIKE '%unsigned%', 16777215e0, 8388607e0) " +
+            "WHEN 'int' THEN IF(c.COLUMN_TYPE LIKE '%unsigned%', 4294967295e0, 2147483647e0) " +
+            "WHEN 'bigint' THEN IF(c.COLUMN_TYPE LIKE '%unsigned%', 18446744073709551615e0, 9223372036854775807e0) END " +
+            "FROM information_schema.TABLES t JOIN information_schema.COLUMNS c " +
+            "ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME AND c.EXTRA LIKE '%auto_increment%' " +
+            $"WHERE t.AUTO_INCREMENT IS NOT NULL AND t.TABLE_SCHEMA NOT IN {SystemDbs}";
+
+        // O MySQL não informa o espaço disponível no disco: sem máximo.
+        public string DatabaseSizeSql =>
+            "SELECT SUM(COALESCE(DATA_LENGTH, 0) + COALESCE(INDEX_LENGTH, 0)), NULL FROM information_schema.TABLES " +
+            "WHERE TABLE_SCHEMA = DATABASE()";
+
         public string ObjectKind(string rawType) => MetadataReader.ObjectKind(rawType);
 
         /// <summary>COLUMN_TYPE já vem pronto: <c>varchar(50)</c>, <c>decimal(10,2)</c>, <c>tinyint(1)</c>.</summary>

@@ -73,6 +73,12 @@ public interface IMetadataSql
     string ColumnsSql { get; }
     /// <summary>Schema, tabela, coluna, schema apontado, tabela apontada e coluna apontada.</summary>
     string ForeignKeysSql { get; }
+    /// <summary>Schema, tabela e bytes ocupados (dados + índices).</summary>
+    string TableSizesSql { get; }
+    /// <summary>Schema, tabela e percentual já usado do Id automático.</summary>
+    string IdUsageSql { get; }
+    /// <summary>Uma linha: bytes usados pelos dados do banco e o máximo (NULL = sem limite conhecido).</summary>
+    string DatabaseSizeSql { get; }
     /// <summary>Converte o tipo de objeto devolvido pela consulta para "table"|"view"|"procedure"|"function".</summary>
     string ObjectKind(string rawType);
     /// <summary>Lê uma linha da consulta de colunas para o tipo no formato de exibição.</summary>

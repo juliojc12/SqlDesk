@@ -12,6 +12,11 @@ public sealed record MetaColumn(string Name, string Type, bool Nullable);
 /// <summary>Uma coluna de uma chave estrangeira (chave composta vira uma linha por coluna).</summary>
 public sealed record MetaForeignKey(string Schema, string Table, string Column, string RefSchema, string RefTable, string RefColumn);
 
+/// <summary>Bytes ocupados e percentual usado do Id automático; null = não se aplica ou não deu para ler.</summary>
+public sealed record MetaTableStat(string Schema, string Name, long? Bytes, double? IdPercent);
+
+public sealed record MetaStats(IReadOnlyList<MetaTableStat> Tables, long? DbUsedBytes, long? DbMaxBytes);
+
 /// <summary>Cache de uma conexão. <see cref="Columns"/> é indexado por <c>schema.objeto</c> e só vale com <see cref="ColumnsLoaded"/>.</summary>
 public sealed record MetadataSnapshot(
     IReadOnlyList<string> Schemas,
@@ -23,6 +28,7 @@ public sealed record MetadataSnapshot(
     IReadOnlyList<MetaForeignKey>? Keys = null)
 {
     public IReadOnlyList<MetaForeignKey> ForeignKeys => Keys ?? [];
+    public MetaStats? Stats { get; init; }
 }
 
 public static class MetaPhase
@@ -45,6 +51,32 @@ public static class MetadataQueries
         "JOIN sys.tables rt ON rt.object_id = k.referenced_object_id JOIN sys.schemas rs ON rs.schema_id = rt.schema_id " +
         "JOIN sys.columns rc ON rc.object_id = k.referenced_object_id AND rc.column_id = k.referenced_column_id " +
         "ORDER BY s.name, t.name, k.constraint_object_id, k.constraint_column_id";
+
+    public const string TableSizes =
+        "SELECT s.name, t.name, SUM(a.total_pages) * 8192 FROM sys.tables t " +
+        "JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.partitions p ON p.object_id = t.object_id " +
+        "JOIN sys.allocation_units a ON a.container_id = p.partition_id " +
+        "WHERE t.is_ms_shipped = 0 GROUP BY s.name, t.name";
+
+    // Incremento negativo fica de fora: o Id anda em direção ao mínimo e o percentual não faria sentido.
+    public const string IdUsage =
+        "SELECT s.name, t.name, 100.0 * CONVERT(float, ic.last_value) / CASE ty.name " +
+        "WHEN 'tinyint' THEN 255.0 WHEN 'smallint' THEN 32767.0 WHEN 'int' THEN 2147483647.0 " +
+        "WHEN 'bigint' THEN 9223372036854775807.0 ELSE POWER(CONVERT(float, 10), ic.precision) - 1 END " +
+        "FROM sys.identity_columns ic JOIN sys.tables t ON t.object_id = ic.object_id " +
+        "JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.types ty ON ty.user_type_id = ic.system_type_id " +
+        "WHERE t.is_ms_shipped = 0 AND ic.last_value IS NOT NULL AND CONVERT(float, ic.increment_value) > 0";
+
+    // Express (edição 4): limite por banco da edição, 10 GB até o 2022 e 50 GB a partir do 2025 (versão 17).
+    // Azure SQL (5): o limite configurado. Demais: só há limite se todos os arquivos de dados tiverem um.
+    public const string DatabaseSize =
+        "SELECT SUM(CONVERT(bigint, FILEPROPERTY(name, 'SpaceUsed'))) * 8192, " +
+        "CASE CONVERT(int, SERVERPROPERTY('EngineEdition')) " +
+        "WHEN 4 THEN CASE WHEN CONVERT(int, PARSENAME(CONVERT(nvarchar(128), SERVERPROPERTY('ProductVersion')), 4)) >= 17 THEN 50 ELSE 10 END * CONVERT(bigint, 1073741824) " +
+        "WHEN 5 THEN CONVERT(bigint, DATABASEPROPERTYEX(DB_NAME(), 'MaxSizeInBytes')) " +
+        "ELSE CASE WHEN MIN(CASE WHEN growth = 0 OR max_size > 0 THEN 1 ELSE 0 END) = 1 " +
+        "THEN SUM(CONVERT(bigint, CASE WHEN growth = 0 THEN size ELSE max_size END)) * 8192 END END " +
+        "FROM sys.database_files WHERE type = 0";
 
     public const string Columns =
         "SELECT s.name, o.name, c.name, t.name, c.max_length, c.precision, c.scale, c.is_nullable " +
@@ -193,6 +225,39 @@ public sealed class MetadataService
         catch (DbException) { return []; }
     }
 
+    /// <summary>Tamanhos, uso do Id e tamanho do banco. Cada consulta falha sozinha: o que não deu para ler fica null.</summary>
+    public static async Task<MetaStats> LoadStatsAsync(DbConnection conn, IMetadataSql meta)
+    {
+        var sizes = await TryReadAsync(conn, meta.TableSizesSql, r => (r.GetString(0), r.GetString(1), Bytes: Long(r, 2)));
+        var ids = await TryReadAsync(conn, meta.IdUsageSql, r => (r.GetString(0), r.GetString(1), Percent: r.IsDBNull(2) ? (double?)null : Convert.ToDouble(r.GetValue(2))));
+        var db = await TryReadAsync(conn, meta.DatabaseSizeSql, r => (Used: Long(r, 0), Max: Long(r, 1)));
+
+        var tables = new Dictionary<(string, string), MetaTableStat>();
+        foreach (var (schema, name, bytes) in sizes) tables[(schema, name)] = new MetaTableStat(schema, name, bytes, null);
+        foreach (var (schema, name, percent) in ids)
+            tables[(schema, name)] = (tables.GetValueOrDefault((schema, name)) ?? new MetaTableStat(schema, name, null, null)) with { IdPercent = percent };
+
+        var (used, max) = db.FirstOrDefault();
+        return new MetaStats([.. tables.Values], used, max is > 0 ? max : null);
+
+        static long? Long(DbDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToInt64(r.GetValue(i));
+    }
+
+    private static async Task<List<T>> TryReadAsync<T>(DbConnection conn, string sql, Func<DbDataReader, T> map)
+    {
+        try
+        {
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.CommandTimeout = 30;
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var list = new List<T>();
+            while (await reader.ReadAsync()) list.Add(map(reader));
+            return list;
+        }
+        catch (Exception ex) when (ex is DbException or InvalidCastException or OverflowException or FormatException) { return []; }
+    }
+
     private async Task LoadAsync(
         Func<Guid, CancellationToken, Task<(DbConnection Connection, IDatabaseProvider Provider)>> openConnection,
         Guid connectionId, Action<string, string?> onPhase)
@@ -224,5 +289,10 @@ public sealed class MetadataService
             var keys = await LoadForeignKeysAsync(conn, meta);
             _cache[connectionId] = new MetadataSnapshot(MetadataReader.SchemasOf(objects), objects, columns, true, DateTimeOffset.UtcNow, meta.HasSchemaLevel, keys);
         }
+
+        // Avisa já, para o autocomplete não esperar pelos tamanhos; o aviso final do serviço traz os tamanhos.
+        onPhase(MetaPhase.Objects, null);
+        var stats = await LoadStatsAsync(conn, meta);
+        if (_cache.TryGetValue(connectionId, out var current)) _cache[connectionId] = current with { Stats = stats };
     }
 }
