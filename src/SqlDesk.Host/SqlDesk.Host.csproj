@@ -18,8 +18,8 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AssemblyName>SqlDesk</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyTitle>LigIA Studio</AssemblyTitle>
-    <Product>LigIA Studio</Product>
+    <AssemblyTitle>LigIA SQLStudio</AssemblyTitle>
+    <Product>LigIA SQLStudio</Product>
     <Version>1.0.0</Version>
     <WebDir>$(MSBuildProjectDirectory)\..\SqlDesk.Web</WebDir>
   </PropertyGroup>

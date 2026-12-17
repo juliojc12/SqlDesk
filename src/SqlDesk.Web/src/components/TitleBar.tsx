@@ -24,7 +24,7 @@ export function TitleBar({ onToggleSidebar, onOpenSettings, onOpenMap }: { onTog
         &#xE700;
       </button>
       <img src="/favicon.svg" alt="" aria-hidden className="ml-3 h-5 w-5 select-none" draggable={false} />
-      <span className="ml-2 font-display text-[15px] font-semibold tracking-wide">LigIA Studio</span>
+      <span className="ml-2 font-display text-[15px] font-semibold tracking-wide">LigIA SQLStudio</span>
       <button
         className="no-drag absolute left-1/2 flex h-7 w-[min(340px,34vw)] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-input px-3 text-xs text-muted hover:border-[var(--accent)] hover:text-fg"
         onClick={onOpenMap}

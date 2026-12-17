@@ -1,10 +1,10 @@
-<p align="center"><img src="docs/icon.png" alt="Ícone do LigIA Studio" width="112"></p>
+<p align="center"><img src="docs/icon.png" alt="Ícone do LigIA SQLStudio" width="112"></p>
 
-# LigIA Studio
+# LigIA SQLStudio
 
 Cliente desktop leve para consultar bancos **SQL Server, MySQL e MariaDB**, só para Windows. Visual próprio em vidro e luz (a cor da conexão ativa ilumina o ambiente), execução no estilo do DBeaver e travas contra comandos destrutivos.
 
-![LigIA Studio](docs/screenshot.png)
+![LigIA SQLStudio](docs/screenshot.png)
 
 ![Mapa do banco](docs/mapa.png)
 
