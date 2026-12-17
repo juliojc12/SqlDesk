@@ -21,6 +21,21 @@ export interface MetaForeignKey {
   refColumn: string
 }
 
+export interface MetaTableStat {
+  schema: string
+  name: string
+  bytes?: number | null
+  /** Percentual já usado do Id automático. */
+  idPercent?: number | null
+}
+
+export interface MetaStats {
+  tables: MetaTableStat[]
+  dbUsedBytes?: number | null
+  /** Ausente: o banco não tem limite conhecido. */
+  dbMaxBytes?: number | null
+}
+
 /** Resposta de `metadata.get`. */
 export interface MetadataDto {
   loaded: boolean
@@ -32,6 +47,8 @@ export interface MetadataDto {
   /** false no MySQL/MariaDB: o primeiro nível são os bancos e não há schema (ausente vale true). */
   hasSchemaLevel?: boolean
   foreignKeys?: MetaForeignKey[] | null
+  /** Chega depois das colunas. */
+  stats?: MetaStats | null
 }
 
 const lower = (s: string) => s.toLowerCase()
@@ -43,6 +60,9 @@ export class MetaIndex {
   readonly columnsLoaded: boolean
   readonly hasSchemaLevel: boolean
   readonly foreignKeys: readonly MetaForeignKey[]
+  readonly stats: MetaStats | null
+  private readonly tableStats = new Map<string, MetaTableStat>()
+  private readonly maxBytes = new Map<string, number>()
   /** Banco atual da conexão: sem nível de schema, é ele quem desempata nomes iguais (no lugar de `dbo`). */
   defaultSchema: string | undefined
   private readonly byName = new Map<string, MetaObject[]>()
@@ -56,6 +76,12 @@ export class MetaIndex {
     this.hasSchemaLevel = dto.hasSchemaLevel !== false
     this.defaultSchema = defaultSchema
     this.foreignKeys = dto.foreignKeys ?? []
+    this.stats = dto.stats ?? null
+    for (const t of this.stats?.tables ?? []) {
+      this.tableStats.set(lower(`${t.schema}.${t.name}`), t)
+      const schema = lower(t.schema)
+      this.maxBytes.set(schema, Math.max(this.maxBytes.get(schema) ?? 0, t.bytes ?? 0))
+    }
     for (const o of dto.objects) {
       push(this.byName, lower(o.name), o)
       push(this.bySchema, lower(o.schema), o)
@@ -90,6 +116,15 @@ export class MetaIndex {
     const candidates = (this.byName.get(lower(name)) ?? []).filter((o) => types.includes(o.type))
     if (schema) return candidates.find((o) => lower(o.schema) === lower(schema))
     return candidates.find((o) => this.isDefaultSchema(o.schema)) ?? candidates[0]
+  }
+
+  statOf(o: MetaObject): MetaTableStat | undefined {
+    return o.type === 'table' ? this.tableStats.get(lower(`${o.schema}.${o.name}`)) : undefined
+  }
+
+  /** Bytes da maior tabela do schema (0 sem estatísticas), a referência das barras. */
+  maxBytesOf(schema: string): number {
+    return this.maxBytes.get(lower(schema)) ?? 0
   }
 
   columnsOf(o: MetaObject): MetaColumn[] {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { MetaIndex, MetaObject, ObjectType } from '../metadataIndex'
+import type { MetaIndex, MetaObject, MetaStats, ObjectType } from '../metadataIndex'
+import { formatBytes, percentOf, WARN_PERCENT } from '../tableStats'
 
 const GROUPS: { type: ObjectType; label: string; icon: string }[] = [
   { type: 'table', label: 'Tabelas', icon: '' },
@@ -16,6 +17,31 @@ interface Props {
   loading: boolean
   error?: string
   onOpen: (o: MetaObject) => void
+}
+
+/** Tamanho dos dados do banco; a barra só existe quando há um limite conhecido. */
+function DatabaseSize({ stats }: { stats: MetaStats }) {
+  const used = stats.dbUsedBytes
+  if (used == null) return null
+  const max = stats.dbMaxBytes
+  const percent = max ? percentOf(used, max) : null
+  const warn = percent !== null && percent > WARN_PERCENT
+  return (
+    <div className="px-2 pb-1.5 pt-0.5 text-xs" title={percent === null ? 'Espaço usado pelos dados. Sem limite de tamanho conhecido.' : `${Math.floor(percent)}% do limite de tamanho dos dados`}>
+      <div className="flex justify-between gap-2">
+        <span className="text-muted">Banco</span>
+        <span className={warn ? 'text-amber-300' : 'text-muted'}>
+          {warn && '⚠ '}
+          {max ? `${formatBytes(used)} de ${formatBytes(max)}` : formatBytes(used)}
+        </span>
+      </div>
+      {percent !== null && (
+        <div className="mt-1 h-1 overflow-hidden rounded-full bg-hover">
+          <div className={`h-full rounded-full ${warn ? 'bg-amber-400' : 'bg-[var(--accent)]'}`} style={{ width: `${percent}%` }} />
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** Schemas (ou bancos, no MySQL), tabelas, views, procedures e funções de uma conexão, a partir do cache de metadados. */
@@ -38,6 +64,7 @@ export function ObjectTree({ index, loading, error, onOpen }: Props) {
   return (
     <div role="tree" className="pb-1 pl-3">
       {loading && !index.columnsLoaded && <p className="px-2 pb-1 text-xs text-muted">Carregando colunas…</p>}
+      {index.stats && <DatabaseSize stats={index.stats} />}
       {index.schemas.map((schema) => {
         const sKey = `s:${schema}`
         const objects = index.objectsOfSchema(schema)
@@ -68,6 +95,8 @@ export function ObjectTree({ index, loading, error, onOpen }: Props) {
                             const oKey = `${gKey}:o:${o.name}`
                             const hasColumns = o.type !== 'procedure'
                             const expanded = open.has(oKey)
+                            const stat = index.statOf(o)
+                            const idWarn = stat?.idPercent != null && stat.idPercent > WARN_PERCENT
                             return (
                               <li key={o.name} role="treeitem" aria-expanded={hasColumns ? expanded : undefined}>
                                 <div
@@ -88,8 +117,21 @@ export function ObjectTree({ index, loading, error, onOpen }: Props) {
                                     <span className="w-4 shrink-0" />
                                   )}
                                   <span className="icon text-xs text-muted">{g.icon}</span>
-                                  <span className="truncate">{o.name}</span>
+                                  <span className="min-w-0 truncate">{o.name}</span>
+                                  {idWarn && (
+                                    <span className="shrink-0 text-[11px] text-amber-300" title={`O Id automático já usou ${Math.floor(stat.idPercent!)}% dos valores do tipo. Quando acabar, os INSERT falham.`}>
+                                      ⚠ Id {Math.floor(stat.idPercent!)}%
+                                    </span>
+                                  )}
+                                  {stat?.bytes != null && (
+                                    <span className="ml-auto shrink-0 pl-1 text-[11px] tabular-nums text-muted" title="Tamanho da tabela (dados + índices)">{formatBytes(stat.bytes)}</span>
+                                  )}
                                 </div>
+                                {stat?.bytes != null && (
+                                  <div aria-hidden className="ml-6 mr-1 h-0.5">
+                                    <div className="h-full rounded-full bg-[var(--accent)] opacity-60" style={{ width: `${percentOf(stat.bytes, index.maxBytesOf(schema))}%` }} />
+                                  </div>
+                                )}
                                 {expanded && (
                                   <ul role="group" aria-label={`Colunas de ${o.name}`} className="pb-1 pl-8">
                                     {!index.columnsLoaded ? (
