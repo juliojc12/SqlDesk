@@ -52,6 +52,8 @@ monaco.editor.defineTheme('sqldesk-dark', {
     'editorGutter.background': '#00000000',
     'editor.selectionBackground': '#5B6BE066',
     'editorCursor.foreground': '#FFFFFF',
+    // Opaco: sem isso o cabeçalho fixo herda o fundo transparente e as linhas rolam por baixo dele, misturando os textos.
+    'editorStickyScroll.background': '#171A38',
     'editorWidget.background': '#171A38',
     'editorSuggestWidget.background': '#171A38',
     'editorSuggestWidget.border': '#3B4080',

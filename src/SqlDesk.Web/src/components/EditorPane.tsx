@@ -39,6 +39,8 @@ export function EditorPane({ tabId, initialText, onChange }: Props) {
         wordWrap: 'off',
         smoothScrolling: true,
         contextmenu: false,
+        // A ilha do editor tem overflow hidden: sem isso a lista de sugestões é cortada na borda dela.
+        fixedOverflowWidgets: true,
         overviewRulerLanes: 0,
         scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       }}
